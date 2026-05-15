@@ -396,77 +396,133 @@ tfoot td.col-name{text-align:right;color:var(--muted);font-family:var(--font);fo
 
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 
+/* ─────────── DESKTOP : afficher la grille, cacher mobile view ─────────── */
+.mobile-view{display:none}
+
 /* ─────────── MOBILE / TABLET ─────────── */
 @media (max-width: 900px){
-  body{font-size:13px}
+  body{font-size:14px}
   
-  header{padding:8px 10px;gap:8px;height:auto;min-height:54px;flex-wrap:nowrap}
+  /* Masquer la grille desktop sur mobile */
+  .sheet-wrap{display:none}
+  
+  /* Afficher la vue mobile */
+  .mobile-view{display:flex;flex-direction:column;height:calc(100vh - 56px);overflow:hidden}
+  
+  /* Masquer certains éléments header sur mobile */
+  header{padding:8px 10px;gap:8px;height:auto;min-height:56px;flex-wrap:nowrap}
   .h-logo{width:28px;height:28px}
   .h-title{display:none}
   .month-nav{padding:2px;gap:2px;flex-shrink:0}
-  .month-nav button{width:32px;height:32px}
-  .month-label{font-size:12px;min-width:90px;padding:0 2px;font-weight:600}
-  .search{max-width:none;min-width:0;flex:1}
-  .search input{padding:7px 10px 7px 28px;font-size:12px}
-  .search svg{width:12px;height:12px;left:8px}
-  .h-right{gap:6px}
+  .month-nav button{width:34px;height:34px}
+  .month-label{font-size:12px;min-width:90px;padding:4px 4px;font-weight:600}
+  .search{display:none} /* on a une recherche dédiée dans mobile-view */
+  .h-right{gap:6px;margin-left:auto}
   .sync{padding:4px 8px;font-size:10px}
   #syncTxt{display:none}
-  .btn{padding:6px 10px;font-size:11px}
+  .btn{padding:7px 10px;font-size:11px}
   .btn-lbl{display:none}
   .helper{display:none}
   
-  .helper{display:none}
-  
-  .sheet-wrap{padding:6px 6px;height:calc(100vh - 54px)}
-  .sheet{border-radius:8px}
-  
-  .sheet-tbl{font-size:11.5px}
-  .sheet-tbl th, .sheet-tbl td{height:34px}
-  .sheet-tbl thead th{font-size:9px;padding:5px 2px;letter-spacing:.04em}
-  .sheet-tbl thead th .col-icon{font-size:11px;margin-bottom:1px}
-  
-  /* Code + Désignation restent figés à gauche, mais plus étroits */
-  .col-code{position:sticky;left:0;min-width:54px;max-width:54px;padding:0 6px;font-size:9.5px;background:var(--surface);z-index:2}
-  thead .col-code{background:var(--surface-2);z-index:5}
-  .col-name{position:sticky;left:54px;min-width:130px;max-width:130px;padding:0 8px;font-size:11.5px;border-right:2px solid var(--accent) !important;background:var(--surface);z-index:2;font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  thead .col-name{background:var(--surface-2);z-index:5}
-  .col-name .m-code{display:none}
-  
-  .col-stockin{min-width:48px;max-width:48px}
-  .col-stockin input{font-size:12px}
-  
-  .col-stock{min-width:50px;max-width:50px;font-size:13px;border-left-width:2px !important}
-  .col-total{min-width:42px;max-width:42px;font-size:11px}
-  
-  /* Jours plus étroits */
-  .day-cell{min-width:36px;max-width:36px}
-  .day-cell input{font-size:12.5px}
-  
-  /* Mouvements plus étroits */
-  .col-mv{min-width:50px;max-width:50px}
-  .col-mv input{font-size:12px}
-  
-  /* Touch: input plus haut pour cible doigts */
-  input[type=number]{font-size:16px !important} /* iOS: 16px = pas de zoom auto */
-  .day-cell input,.col-mv input,.col-stockin input{font-size:14px !important;font-weight:600}
-  .day-cell input:focus,.col-mv input:focus,.col-stockin input:focus{font-size:18px !important}
-  
-  /* Gamme row plus compacte */
-  tr.gamme-row td{font-size:9.5px;padding:6px 8px;height:24px}
-  
   /* Lock screen mobile */
   .lock-input,.lock-btn{width:80vw;max-width:280px}
+  
+  /* iOS: 16px sur input = pas de zoom auto */
+  input[type=number],input[type=text],input[type=date]{font-size:16px !important}
 }
 
-/* Très petit écran (iPhone SE etc) */
-@media (max-width: 420px){
-  .col-code{min-width:46px;max-width:46px;font-size:9px;padding:0 4px}
-  .col-name{left:46px;min-width:104px;max-width:104px;padding:0 6px;font-size:11px}
-  .day-cell{min-width:32px;max-width:32px}
-  .col-mv{min-width:46px;max-width:46px}
-  .month-label{min-width:70px;font-size:11px}
-}
+/* ─────────── MOBILE VIEW ─────────── */
+.mv-toolbar{padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-shrink:0}
+.mv-toolbar .search-m{flex:1;position:relative}
+.mv-toolbar .search-m input{width:100%;padding:10px 12px 10px 36px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);outline:none;font-family:inherit;font-size:14px !important}
+.mv-toolbar .search-m input:focus{border-color:var(--accent);background:var(--surface)}
+.mv-toolbar .search-m svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted)}
+.mv-toolbar .btn-add-m{width:42px;height:42px;border-radius:9px;border:none;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer}
+.mv-toolbar .btn-add-m svg{width:18px;height:18px}
+
+/* Sélecteur de jour horizontal */
+.mv-day-strip{padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;display:flex;gap:6px;flex-shrink:0;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.mv-day-strip::-webkit-scrollbar{display:none}
+.mv-day-btn{flex-shrink:0;min-width:44px;padding:7px 4px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);text-align:center;cursor:pointer;font-family:var(--font);transition:all .15s}
+.mv-day-btn .mvd-day{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--ink);line-height:1}
+.mv-day-btn .mvd-name{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:2px;font-weight:600}
+.mv-day-btn.today{background:var(--surface-3);border-color:var(--accent)}
+.mv-day-btn.selected{background:var(--ink);border-color:var(--ink)}
+.mv-day-btn.selected .mvd-day, .mv-day-btn.selected .mvd-name{color:#fff}
+.mv-day-btn.has-sales::after{content:'';display:block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin:3px auto 0}
+.mv-day-btn.selected.has-sales::after{background:#fff}
+
+/* Gamme filter strip */
+.mv-gamme-strip{padding:6px 12px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;display:flex;gap:6px;flex-shrink:0;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.mv-gamme-strip::-webkit-scrollbar{display:none}
+.mv-gamme-chip{flex-shrink:0;padding:6px 12px;border-radius:14px;border:1px solid var(--border);background:transparent;font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer;letter-spacing:.02em;white-space:nowrap;font-family:inherit;text-transform:uppercase}
+.mv-gamme-chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* Liste produits */
+.mv-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg)}
+.mv-gamme-header{padding:14px 14px 6px;font-size:10.5px;font-weight:700;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;background:var(--bg)}
+.mv-prod-card{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--surface);border-bottom:1px solid var(--border);position:relative}
+.mv-prod-card:active{background:var(--surface-2)}
+.mv-pc-info{flex:1;min-width:0}
+.mv-pc-name{font-size:13.5px;font-weight:600;color:var(--ink);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-pc-meta{display:flex;gap:8px;align-items:center;margin-top:3px}
+.mv-pc-code{font-family:var(--mono);font-size:10px;color:var(--muted);font-weight:500}
+.mv-pc-stock{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent);background:rgba(154,115,64,.10);padding:2px 7px;border-radius:5px}
+.mv-pc-stock.zero{color:var(--red);background:rgba(156,70,54,.10)}
+.mv-pc-sale{font-size:10px;color:var(--muted);background:var(--surface-2);padding:2px 7px;border-radius:5px}
+.mv-pc-sale b{color:var(--ink);font-family:var(--mono);font-weight:700}
+
+.mv-pc-controls{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.mv-pc-qbtn{width:38px;height:38px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);font-size:18px;font-weight:600;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;transition:transform .1s,background .1s}
+.mv-pc-qbtn:active{transform:scale(.9);background:var(--accent);color:#fff}
+.mv-pc-qval{width:36px;text-align:center;font-family:var(--mono);font-size:16px;font-weight:700;color:var(--ink)}
+.mv-pc-qval.zero{color:var(--muted-2)}
+.mv-pc-more{width:34px;height:38px;border:none;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mv-pc-more:active{color:var(--accent)}
+.mv-pc-more svg{width:18px;height:18px}
+
+/* Bottom sheet pour mvt + détails produit */
+.mv-bottom-sheet{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top-left-radius:18px;border-top-right-radius:18px;box-shadow:0 -10px 30px rgba(14,14,12,.18);z-index:400;transform:translateY(100%);transition:transform .25s cubic-bezier(.22,1,.36,1);max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.mv-bottom-sheet.open{transform:translateY(0)}
+.mv-bs-handle{width:38px;height:4px;background:var(--border-strong);border-radius:2px;margin:10px auto 4px}
+.mv-bs-head{padding:6px 18px 14px;border-bottom:1px solid var(--border)}
+.mv-bs-title{font-size:16px;font-weight:700;line-height:1.2}
+.mv-bs-sub{font-size:11.5px;color:var(--muted);margin-top:3px;font-family:var(--mono)}
+.mv-bs-body{padding:16px 18px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+
+.mv-bs-stocks{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:18px}
+.mv-bs-stat{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 8px;text-align:center}
+.mv-bs-stat .v{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--ink)}
+.mv-bs-stat .l{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:2px;font-weight:600}
+.mv-bs-stat.highlight{background:rgba(154,115,64,.10);border-color:var(--accent)}
+.mv-bs-stat.highlight .v{color:var(--accent)}
+.mv-bs-stat.zero{background:rgba(156,70,54,.10);border-color:var(--red)}
+.mv-bs-stat.zero .v{color:var(--red)}
+
+.mv-bs-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.mv-bs-action{padding:14px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px}
+.mv-bs-action:active{transform:scale(.97)}
+.mv-bs-action.liv{color:var(--green);border-color:rgba(95,122,74,.3)}
+.mv-bs-action.tr-in{color:var(--blue);border-color:rgba(63,95,122,.3)}
+.mv-bs-action.tr-out{color:var(--amber);border-color:rgba(140,106,42,.3)}
+.mv-bs-action.cass{color:var(--red);border-color:rgba(156,70,54,.3)}
+
+/* Sheet quantité (saisie rapide vente) */
+.mv-bs-sale{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.mv-bs-sale-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+.mv-bs-sale-row{display:flex;gap:10px;align-items:center}
+.mv-bs-sale-input{flex:1;height:54px;font-family:var(--mono);font-size:24px;font-weight:700;text-align:center;border:1px solid var(--border);background:var(--surface-2);border-radius:10px;outline:none;color:var(--ink)}
+.mv-bs-sale-input:focus{border-color:var(--accent);background:var(--surface)}
+.mv-bs-sale-qbtn{width:54px;height:54px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);font-size:22px;font-weight:700;cursor:pointer;color:var(--ink-2)}
+.mv-bs-sale-qbtn:active{background:var(--accent);color:#fff}
+
+.mv-bs-close{padding:12px;text-align:center;color:var(--muted);font-size:13px;font-weight:600;background:transparent;border:none;width:100%;font-family:inherit;cursor:pointer;margin-top:6px}
+
+/* Backdrop pour bottom sheet */
+.mv-backdrop{position:fixed;inset:0;background:rgba(14,14,12,.4);z-index:399;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.mv-backdrop.open{opacity:1;visibility:visible}
+
+/* FAB pour ajouter un mouvement directement depuis le jour sélectionné */
 </style>
 </head>
 <body>
@@ -511,6 +567,60 @@ tfoot td.col-name{text-align:right;color:var(--muted);font-family:var(--font);fo
 <div class="sheet-wrap">
   <div class="sheet">
     <table class="sheet-tbl" id="sheetTbl"></table>
+  </div>
+</div>
+
+<!-- VUE MOBILE -->
+<div class="mobile-view" id="mobileView">
+  <div class="mv-toolbar">
+    <div class="search-m">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="mvSearchInput" placeholder="Filtrer produit ou code…">
+    </div>
+    <button class="btn-add-m" id="mvBtnAdd" title="Ajouter un produit">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+  </div>
+  <div class="mv-day-strip" id="mvDayStrip"></div>
+  <div class="mv-gamme-strip" id="mvGammeStrip"></div>
+  <div class="mv-list" id="mvList"></div>
+</div>
+
+<!-- BOTTOM SHEET (vue mobile : détails produit) -->
+<div class="mv-backdrop" id="mvBackdrop"></div>
+<div class="mv-bottom-sheet" id="mvSheet">
+  <div class="mv-bs-handle"></div>
+  <div class="mv-bs-head">
+    <div class="mv-bs-title" id="mvSheetTitle">—</div>
+    <div class="mv-bs-sub" id="mvSheetSub">—</div>
+  </div>
+  <div class="mv-bs-body">
+    <div class="mv-bs-stocks">
+      <div class="mv-bs-stat"><div class="v" id="mvStatDebut">0</div><div class="l">Stock début</div></div>
+      <div class="mv-bs-stat highlight" id="mvStatActuel"><div class="v">0</div><div class="l">Stock actuel</div></div>
+      <div class="mv-bs-stat"><div class="v" id="mvStatVentes">0</div><div class="l">Ventes mois</div></div>
+    </div>
+    
+    <div class="mv-bs-sale">
+      <div class="mv-bs-sale-label">Vente du jour sélectionné</div>
+      <div class="mv-bs-sale-row">
+        <button class="mv-bs-sale-qbtn" id="mvSaleMinus">−</button>
+        <input type="number" inputmode="numeric" class="mv-bs-sale-input" id="mvSaleInput" min="0" value="0">
+        <button class="mv-bs-sale-qbtn" id="mvSalePlus">+</button>
+      </div>
+    </div>
+    
+    <div class="mv-bs-sale">
+      <div class="mv-bs-sale-label">Mouvements (livraison, transfert, casse)</div>
+      <div class="mv-bs-actions">
+        <button class="mv-bs-action liv" data-mv-kind="liv">＋ Livraison</button>
+        <button class="mv-bs-action tr-in" data-mv-kind="trIn">↘ Tr. entrant</button>
+        <button class="mv-bs-action tr-out" data-mv-kind="trOut">↗ Tr. sortant</button>
+        <button class="mv-bs-action cass" data-mv-kind="cass">× Casse</button>
+      </div>
+    </div>
+    
+    <button class="mv-bs-close" id="mvBsClose">Fermer</button>
   </div>
 </div>
 
@@ -949,6 +1059,11 @@ function render(){
   
   document.getElementById('monthLabel').textContent = d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   document.getElementById('monthLabel').classList.toggle('is-today', mk === todayMonthKey());
+  
+  // Si écran mobile, render la vue mobile aussi
+  if(window.innerWidth <= 900){
+    renderMobile();
+  }
   
   let visible = PRODUCTS.slice();
   if(STATE.search){
@@ -2058,6 +2173,354 @@ document.addEventListener('keydown', e => {
       }
     }
   }
+});
+
+/* ─── VUE MOBILE ─── */
+const MV_STATE = {
+  selectedDay: null, // jour sélectionné (1-31), null = "tous les jours"
+  selectedGamme: null, // gamme filtrée ou null
+  search: '',
+  currentProduct: null
+};
+
+const FR_DAYS = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+
+function renderMobile(){
+  renderMvDayStrip();
+  renderMvGammeStrip();
+  renderMvList();
+}
+
+function renderMvDayStrip(){
+  const strip = document.getElementById('mvDayStrip');
+  if(!strip) return;
+  const d = STATE.current;
+  const mk = monthKey(d);
+  const nDays = daysInMonth(d);
+  const y = d.getFullYear(), m = d.getMonth();
+  const today = new Date();
+  const isCurrentMonth = (y === today.getFullYear() && m === today.getMonth());
+  const todayDay = isCurrentMonth ? today.getDate() : null;
+  
+  // Si aucun jour sélectionné et c'est le mois en cours, sélectionner aujourd'hui par défaut
+  if(MV_STATE.selectedDay === null && todayDay){
+    MV_STATE.selectedDay = todayDay;
+  } else if(MV_STATE.selectedDay === null){
+    MV_STATE.selectedDay = 1;
+  } else if(MV_STATE.selectedDay > nDays){
+    MV_STATE.selectedDay = nDays;
+  }
+  
+  let html = '';
+  for(let day=1; day<=nDays; day++){
+    const dayDate = new Date(y, m, day);
+    const dayName = FR_DAYS[dayDate.getDay()];
+    const isToday = day === todayDay;
+    const isSelected = day === MV_STATE.selectedDay;
+    let hasSales = false;
+    for(const p of PRODUCTS){
+      if(getSale(mk, p.code, day) > 0){ hasSales = true; break; }
+    }
+    html += `<button class="mv-day-btn ${isToday?'today':''} ${isSelected?'selected':''} ${hasSales?'has-sales':''}" data-day="${day}">
+      <div class="mvd-day">${day}</div>
+      <div class="mvd-name">${dayName}</div>
+    </button>`;
+  }
+  strip.innerHTML = html;
+  
+  strip.querySelectorAll('.mv-day-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      MV_STATE.selectedDay = parseInt(btn.dataset.day);
+      renderMvDayStrip();
+      renderMvList();
+      setTimeout(() => {
+        const sel = strip.querySelector('.mv-day-btn.selected');
+        if(sel) sel.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+      }, 30);
+    });
+  });
+  
+  if(!strip._scrolled){
+    strip._scrolled = true;
+    setTimeout(() => {
+      const sel = strip.querySelector('.mv-day-btn.selected');
+      if(sel) sel.scrollIntoView({behavior:'auto', inline:'center', block:'nearest'});
+    }, 50);
+  }
+}
+
+function renderMvGammeStrip(){
+  const strip = document.getElementById('mvGammeStrip');
+  if(!strip) return;
+  const gammes = [];
+  const seen = new Set();
+  PRODUCTS.forEach(p => {
+    if(!seen.has(p.gamme)){ seen.add(p.gamme); gammes.push(p.gamme); }
+  });
+  
+  let html = `<button class="mv-gamme-chip ${MV_STATE.selectedGamme === null ? 'on' : ''}" data-gamme="">Toutes</button>`;
+  gammes.forEach(g => {
+    html += `<button class="mv-gamme-chip ${MV_STATE.selectedGamme === g ? 'on' : ''}" data-gamme="${escapeHtml(g)}">${escapeHtml(g)}</button>`;
+  });
+  strip.innerHTML = html;
+  
+  strip.querySelectorAll('.mv-gamme-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      MV_STATE.selectedGamme = chip.dataset.gamme || null;
+      renderMvGammeStrip();
+      renderMvList();
+    });
+  });
+}
+
+function renderMvList(){
+  const list = document.getElementById('mvList');
+  if(!list) return;
+  const mk = monthKey(STATE.current);
+  const day = MV_STATE.selectedDay;
+  
+  let visible = PRODUCTS.slice();
+  if(MV_STATE.selectedGamme){
+    visible = visible.filter(p => p.gamme === MV_STATE.selectedGamme);
+  }
+  if(MV_STATE.search){
+    visible = visible.filter(p => 
+      p.code.toLowerCase().includes(MV_STATE.search) ||
+      p.designation.toLowerCase().includes(MV_STATE.search)
+    );
+  }
+  
+  const baseOrderIdx = {};
+  window._basePRODUCTS.forEach((p, i) => { baseOrderIdx[p.code] = i; });
+  Object.values(STATE.customProducts).forEach((p, i) => {
+    if(baseOrderIdx[p.code] === undefined) baseOrderIdx[p.code] = 10000 + i;
+  });
+  visible.sort((a,b) => {
+    const idx = (g) => STATE.gammeOrder && STATE.gammeOrder[g] !== undefined ? STATE.gammeOrder[g] : (GAMME_ORDER.indexOf(g) === -1 ? 9999 : GAMME_ORDER.indexOf(g));
+    const ga = idx(a.gamme), gb = idx(b.gamme);
+    if(ga !== gb) return ga - gb;
+    if(a.gamme !== b.gamme) return a.gamme.localeCompare(b.gamme);
+    const oa = STATE.order[a.code], ob = STATE.order[b.code];
+    if(oa !== undefined && ob !== undefined) return oa - ob;
+    if(oa !== undefined) return -1;
+    if(ob !== undefined) return 1;
+    return (baseOrderIdx[a.code]||0) - (baseOrderIdx[b.code]||0);
+  });
+  
+  let html = '';
+  let lastGamme = null;
+  visible.forEach(p => {
+    if(!MV_STATE.selectedGamme && p.gamme !== lastGamme){
+      html += `<div class="mv-gamme-header">${escapeHtml(p.gamme)}</div>`;
+      lastGamme = p.gamme;
+    }
+    const sActuel = stockFin(mk, p.code);
+    const saleToday = day ? getSale(mk, p.code, day) : 0;
+    const stockCls = sActuel <= 0 ? 'zero' : '';
+    
+    html += `<div class="mv-prod-card" data-code="${p.code}">
+      <div class="mv-pc-info">
+        <div class="mv-pc-name">${escapeHtml(p.designation)}</div>
+        <div class="mv-pc-meta">
+          <span class="mv-pc-code">${p.code}</span>
+          <span class="mv-pc-stock ${stockCls}">${sActuel}</span>
+        </div>
+      </div>
+      <div class="mv-pc-controls">
+        <button class="mv-pc-qbtn mv-pc-minus" data-code="${p.code}">−</button>
+        <div class="mv-pc-qval ${saleToday===0?'zero':''}">${saleToday}</div>
+        <button class="mv-pc-qbtn mv-pc-plus" data-code="${p.code}">+</button>
+        <button class="mv-pc-more" data-code="${p.code}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+        </button>
+      </div>
+    </div>`;
+  });
+  
+  if(visible.length === 0){
+    html = '<div style="padding:40px 20px;text-align:center;color:var(--muted);font-size:13px">Aucun produit trouvé</div>';
+  }
+  
+  list.innerHTML = html;
+  
+  // Délégation event sur la liste (robuste au re-render)
+  if(!list._delegated){
+    list._delegated = true;
+    list.addEventListener('click', async e => {
+      const mkLive = monthKey(STATE.current);
+      const dayLive = MV_STATE.selectedDay;
+      
+      const plus = e.target.closest('.mv-pc-plus');
+      if(plus){
+        e.stopPropagation();
+        if(!dayLive){ showToast('Sélectionne un jour','err'); return; }
+        const code = plus.dataset.code;
+        const cur = getSale(mkLive, code, dayLive);
+        const nv = cur + 1;
+        try { await saveSale(mkLive, code, dayLive, nv); updateMvCard(code); flashMvCard(plus.closest('.mv-prod-card')); }
+        catch(err){ showToast('Erreur','err'); }
+        return;
+      }
+      const minus = e.target.closest('.mv-pc-minus');
+      if(minus){
+        e.stopPropagation();
+        if(!dayLive){ showToast('Sélectionne un jour','err'); return; }
+        const code = minus.dataset.code;
+        const cur = getSale(mkLive, code, dayLive);
+        const nv = Math.max(0, cur - 1);
+        if(nv === cur) return;
+        try { await saveSale(mkLive, code, dayLive, nv); updateMvCard(code); flashMvCard(minus.closest('.mv-prod-card')); }
+        catch(err){ showToast('Erreur','err'); }
+        return;
+      }
+      const more = e.target.closest('.mv-pc-more');
+      if(more){
+        e.stopPropagation();
+        openMvSheet(more.dataset.code);
+        return;
+      }
+      const card = e.target.closest('.mv-prod-card');
+      if(card){
+        openMvSheet(card.dataset.code);
+      }
+    });
+  }
+}
+
+function updateMvCard(code){
+  const mk = monthKey(STATE.current);
+  const day = MV_STATE.selectedDay;
+  const card = document.querySelector(`.mv-prod-card[data-code="${code}"]`);
+  if(!card) return;
+  const valEl = card.querySelector('.mv-pc-qval');
+  const saleToday = day ? getSale(mk, code, day) : 0;
+  valEl.textContent = saleToday;
+  valEl.classList.toggle('zero', saleToday === 0);
+  const stockEl = card.querySelector('.mv-pc-stock');
+  const newStock = stockFin(mk, code);
+  stockEl.textContent = newStock;
+  stockEl.classList.toggle('zero', newStock <= 0);
+  // Refresh day strip pour rejouer la pastille has-sales
+  renderMvDayStrip();
+}
+
+function flashMvCard(card){
+  if(!card) return;
+  card.style.transition = 'background .15s';
+  card.style.background = 'rgba(154,115,64,.20)';
+  setTimeout(() => { card.style.background = ''; }, 500);
+}
+
+function openMvSheet(code){
+  MV_STATE.currentProduct = code;
+  const p = PRODUCTS.find(x => x.code === code);
+  if(!p) return;
+  const mk = monthKey(STATE.current);
+  const day = MV_STATE.selectedDay;
+  
+  document.getElementById('mvSheetTitle').textContent = p.designation;
+  document.getElementById('mvSheetSub').textContent = `${p.code}  ·  ${p.gamme}`;
+  
+  document.getElementById('mvStatDebut').textContent = stockDebut(mk, code);
+  const sActuel = stockFin(mk, code);
+  const statActuel = document.getElementById('mvStatActuel');
+  statActuel.querySelector('.v').textContent = sActuel;
+  statActuel.classList.toggle('zero', sActuel <= 0);
+  document.getElementById('mvStatVentes').textContent = sumSales(mk, code);
+  
+  const saleVal = day ? getSale(mk, code, day) : 0;
+  document.getElementById('mvSaleInput').value = saleVal;
+  document.getElementById('mvSheet').classList.add('open');
+  document.getElementById('mvBackdrop').classList.add('open');
+}
+
+function closeMvSheet(){
+  document.getElementById('mvSheet').classList.remove('open');
+  document.getElementById('mvBackdrop').classList.remove('open');
+  MV_STATE.currentProduct = null;
+}
+
+// Init handlers mobile (une seule fois)
+(function initMobileHandlers(){
+  const searchInput = document.getElementById('mvSearchInput');
+  if(searchInput){
+    searchInput.addEventListener('input', e => {
+      MV_STATE.search = e.target.value.toLowerCase().trim();
+      renderMvList();
+    });
+  }
+  
+  const btnAdd = document.getElementById('mvBtnAdd');
+  if(btnAdd) btnAdd.addEventListener('click', () => openProductModal(null));
+  
+  const bsClose = document.getElementById('mvBsClose');
+  if(bsClose) bsClose.addEventListener('click', closeMvSheet);
+  
+  const backdrop = document.getElementById('mvBackdrop');
+  if(backdrop) backdrop.addEventListener('click', closeMvSheet);
+  
+  const saleInput = document.getElementById('mvSaleInput');
+  const saleMinus = document.getElementById('mvSaleMinus');
+  const salePlus = document.getElementById('mvSalePlus');
+  
+  async function saveSaleFromSheet(qty){
+    const code = MV_STATE.currentProduct;
+    const day = MV_STATE.selectedDay;
+    if(!code || !day) return;
+    const mk = monthKey(STATE.current);
+    try {
+      await saveSale(mk, code, day, qty);
+      const sActuel = stockFin(mk, code);
+      const statActuel = document.getElementById('mvStatActuel');
+      statActuel.querySelector('.v').textContent = sActuel;
+      statActuel.classList.toggle('zero', sActuel <= 0);
+      document.getElementById('mvStatVentes').textContent = sumSales(mk, code);
+      updateMvCard(code);
+    } catch(e){ showToast('Erreur','err'); }
+  }
+  
+  if(saleInput){
+    saleInput.addEventListener('focus', () => saleInput.select());
+    saleInput.addEventListener('blur', () => {
+      const qty = Math.max(0, parseInt(saleInput.value) || 0);
+      saleInput.value = qty;
+      saveSaleFromSheet(qty);
+    });
+    saleInput.addEventListener('keydown', e => {
+      if(e.key === 'Enter'){ e.preventDefault(); saleInput.blur(); }
+    });
+  }
+  if(saleMinus){
+    saleMinus.addEventListener('click', () => {
+      const cur = parseInt(saleInput.value) || 0;
+      const nv = Math.max(0, cur - 1);
+      saleInput.value = nv;
+      saveSaleFromSheet(nv);
+    });
+  }
+  if(salePlus){
+    salePlus.addEventListener('click', () => {
+      const cur = parseInt(saleInput.value) || 0;
+      const nv = cur + 1;
+      saleInput.value = nv;
+      saveSaleFromSheet(nv);
+    });
+  }
+  
+  document.querySelectorAll('.mv-bs-action').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const kind = btn.dataset.mvKind;
+      const code = MV_STATE.currentProduct;
+      if(!code) return;
+      closeMvSheet();
+      setTimeout(() => openMvModal(code, kind), 100);
+    });
+  });
+})();
+
+// Re-render mobile au resize si on bascule de desktop vers mobile
+window.addEventListener('resize', () => {
+  if(window.innerWidth <= 900) renderMobile();
 });
 
 render();
