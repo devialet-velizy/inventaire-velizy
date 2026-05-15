@@ -401,44 +401,93 @@ tfoot td.col-name{text-align:right;color:var(--muted);font-family:var(--font);fo
 
 /* ─────────── MOBILE / TABLET ─────────── */
 @media (max-width: 900px){
-  body{font-size:14px;overflow:hidden;height:100vh;height:100dvh}
+  body{font-size:13px}
   
-  /* Masquer la grille desktop sur mobile */
-  .sheet-wrap{display:none}
-  
-  /* Afficher la vue mobile — prend toute la hauteur dispo */
-  .mobile-view{
-    display:flex;
-    flex-direction:column;
-    flex:1 1 auto;
-    min-height:0;
-    overflow:hidden;
-  }
-  
-  /* body en flex column pour que mobile-view prenne tout le reste */
-  body{display:flex;flex-direction:column}
-  header{flex-shrink:0}
-  
-  /* Masquer certains éléments header sur mobile */
-  header{padding:8px 10px;gap:8px;height:auto;min-height:56px;flex-wrap:nowrap}
-  .h-logo{width:28px;height:28px}
+  /* Header très compact */
+  header{padding:6px 8px;gap:6px;height:auto;min-height:48px;flex-wrap:nowrap}
+  .h-logo{width:26px;height:26px}
+  .h-logo::after{width:7px;height:7px}
   .h-title{display:none}
   .month-nav{padding:2px;gap:2px;flex-shrink:0}
-  .month-nav button{width:34px;height:34px}
-  .month-label{font-size:12px;min-width:90px;padding:4px 4px;font-weight:600}
-  .search{display:none} /* on a une recherche dédiée dans mobile-view */
-  .h-right{gap:6px;margin-left:auto}
-  .sync{padding:4px 8px;font-size:10px}
+  .month-nav button{width:30px;height:30px}
+  .month-label{font-size:11.5px;min-width:84px;padding:2px 4px;font-weight:600}
+  .search{max-width:none;min-width:0;flex:1}
+  .search input{padding:6px 10px 6px 28px;font-size:16px !important;height:32px}
+  .search svg{width:12px;height:12px;left:8px}
+  .h-right{gap:4px}
+  .sync{padding:4px 6px;font-size:10px}
   #syncTxt{display:none}
-  .btn{padding:7px 10px;font-size:11px}
+  .btn{padding:5px 8px;font-size:11px;height:32px}
   .btn-lbl{display:none}
   .helper{display:none}
   
-  /* Lock screen mobile */
+  /* Sheet : hauteur dynamique pour iOS Safari */
+  .sheet-wrap{height:calc(100dvh - 48px);padding:0;overflow:auto;-webkit-overflow-scrolling:touch}
+  .sheet{border-radius:0}
+  
+  .sheet-tbl{font-size:11.5px}
+  .sheet-tbl th, .sheet-tbl td{height:38px}
+  .sheet-tbl thead th{font-size:9px;padding:5px 2px;letter-spacing:.04em}
+  .sheet-tbl thead th .col-icon{font-size:11px;margin-bottom:1px}
+  
+  /* Drag handle masqué sur mobile (touch ne marche pas avec drag HTML5) */
+  .col-drag{display:none}
+  thead .col-drag{display:none}
+  
+  /* Code + Désignation : sticky à gauche, compacts */
+  .col-code{position:sticky;left:0;min-width:50px;max-width:50px;padding:0 4px;font-size:9.5px;background:var(--surface);z-index:2}
+  thead .col-code{background:var(--surface-2);z-index:5}
+  .col-code.with-drag{left:0}
+  .col-name{position:sticky;left:50px;min-width:120px;max-width:120px;padding:0 6px;font-size:11.5px;border-right:2px solid var(--accent) !important;background:var(--surface);z-index:2;font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  thead .col-name{background:var(--surface-2);z-index:5}
+  .col-name.with-drag{left:50px}
+  .col-name .m-code{display:none}
+  
+  /* Stock début */
+  .col-stockin{min-width:48px;max-width:48px}
+  .col-stockin input{font-size:14px !important;font-weight:600}
+  
+  /* Jours plus étroits */
+  .day-cell{min-width:38px;max-width:38px}
+  .day-cell input{font-size:14px !important;font-weight:600}
+  
+  /* Mouvements */
+  .col-mv{min-width:54px;max-width:54px}
+  .mv-btn{font-size:13px;font-weight:600}
+  
+  /* Stock actuel : large pour qu'on le voie bien */
+  .col-stock{min-width:64px;max-width:64px;font-size:15px;font-weight:800}
+  
+  /* Total */
+  .col-total{min-width:44px;max-width:44px;font-size:11px}
+  
+  /* Actions (edit/delete) plus petites */
+  .col-actions{min-width:48px;max-width:48px}
+  .row-act{width:20px;height:20px}
+  .row-act svg{width:11px;height:11px}
+  
+  /* Gamme row compact */
+  tr.gamme-row td{font-size:9.5px;padding:6px 8px;height:24px}
+  
+  /* Lock screen */
   .lock-input,.lock-btn{width:80vw;max-width:280px}
   
-  /* iOS: 16px sur input = pas de zoom auto */
+  /* iOS: éviter le zoom auto en focus */
   input[type=number],input[type=text],input[type=date]{font-size:16px !important}
+  
+  /* Cellules cliquables : touch target plus grand */
+  .day-cell input,.col-stockin input{height:38px;width:100%;cursor:pointer}
+  .mv-btn{height:38px}
+}
+
+/* iPhone très petit (SE) */
+@media (max-width: 380px){
+  .col-code{min-width:44px;max-width:44px}
+  .col-name{left:44px;min-width:104px;max-width:104px;font-size:11px}
+  .col-name.with-drag{left:44px}
+  .day-cell{min-width:34px;max-width:34px}
+  .col-mv{min-width:48px;max-width:48px}
+  .month-label{min-width:74px;font-size:11px}
 }
 
 /* ─────────── MOBILE VIEW ─────────── */
@@ -580,60 +629,6 @@ tfoot td.col-name{text-align:right;color:var(--muted);font-family:var(--font);fo
   </div>
 </div>
 
-<!-- VUE MOBILE -->
-<div class="mobile-view" id="mobileView">
-  <div class="mv-toolbar">
-    <div class="search-m">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="text" id="mvSearchInput" placeholder="Filtrer produit ou code…">
-    </div>
-    <button class="btn-add-m" id="mvBtnAdd" title="Ajouter un produit">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-    </button>
-  </div>
-  <div class="mv-day-strip" id="mvDayStrip"></div>
-  <div class="mv-gamme-strip" id="mvGammeStrip"></div>
-  <div class="mv-list" id="mvList"></div>
-</div>
-
-<!-- BOTTOM SHEET (vue mobile : détails produit) -->
-<div class="mv-backdrop" id="mvBackdrop"></div>
-<div class="mv-bottom-sheet" id="mvSheet">
-  <div class="mv-bs-handle"></div>
-  <div class="mv-bs-head">
-    <div class="mv-bs-title" id="mvSheetTitle">—</div>
-    <div class="mv-bs-sub" id="mvSheetSub">—</div>
-  </div>
-  <div class="mv-bs-body">
-    <div class="mv-bs-stocks">
-      <div class="mv-bs-stat"><div class="v" id="mvStatDebut">0</div><div class="l">Stock début</div></div>
-      <div class="mv-bs-stat highlight" id="mvStatActuel"><div class="v">0</div><div class="l">Stock actuel</div></div>
-      <div class="mv-bs-stat"><div class="v" id="mvStatVentes">0</div><div class="l">Ventes mois</div></div>
-    </div>
-    
-    <div class="mv-bs-sale">
-      <div class="mv-bs-sale-label">Vente du jour sélectionné</div>
-      <div class="mv-bs-sale-row">
-        <button class="mv-bs-sale-qbtn" id="mvSaleMinus">−</button>
-        <input type="number" inputmode="numeric" class="mv-bs-sale-input" id="mvSaleInput" min="0" value="0">
-        <button class="mv-bs-sale-qbtn" id="mvSalePlus">+</button>
-      </div>
-    </div>
-    
-    <div class="mv-bs-sale">
-      <div class="mv-bs-sale-label">Mouvements (livraison, transfert, casse)</div>
-      <div class="mv-bs-actions">
-        <button class="mv-bs-action liv" data-mv-kind="liv">＋ Livraison</button>
-        <button class="mv-bs-action tr-in" data-mv-kind="trIn">↘ Tr. entrant</button>
-        <button class="mv-bs-action tr-out" data-mv-kind="trOut">↗ Tr. sortant</button>
-        <button class="mv-bs-action cass" data-mv-kind="cass">× Casse</button>
-      </div>
-    </div>
-    
-    <button class="mv-bs-close" id="mvBsClose">Fermer</button>
-  </div>
-</div>
-
 <!-- Modal: Mouvement (Livraison/Transfert/Casse) -->
 <div class="modal-overlay" id="modalMv">
   <div class="modal">
@@ -719,9 +714,6 @@ tfoot td.col-name{text-align:right;color:var(--muted);font-family:var(--font);fo
 </div>
 
 <div class="toast" id="toast">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-  <span id="toastTxt">Enregistré</span>
-</div>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
   <span id="toastTxt">Enregistré</span>
 </div>
@@ -1069,11 +1061,6 @@ function render(){
   
   document.getElementById('monthLabel').textContent = d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   document.getElementById('monthLabel').classList.toggle('is-today', mk === todayMonthKey());
-  
-  // Si écran mobile, render la vue mobile aussi
-  if(window.innerWidth <= 900){
-    renderMobile();
-  }
   
   let visible = PRODUCTS.slice();
   if(STATE.search){
@@ -2198,353 +2185,7 @@ document.addEventListener('keydown', e => {
   }
 });
 
-/* ─── VUE MOBILE ─── */
-const MV_STATE = {
-  selectedDay: null, // jour sélectionné (1-31), null = "tous les jours"
-  selectedGamme: null, // gamme filtrée ou null
-  search: '',
-  currentProduct: null
-};
 
-const FR_DAYS = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
-
-function renderMobile(){
-  renderMvDayStrip();
-  renderMvGammeStrip();
-  renderMvList();
-}
-
-function renderMvDayStrip(){
-  const strip = document.getElementById('mvDayStrip');
-  if(!strip) return;
-  const d = STATE.current;
-  const mk = monthKey(d);
-  const nDays = daysInMonth(d);
-  const y = d.getFullYear(), m = d.getMonth();
-  const today = new Date();
-  const isCurrentMonth = (y === today.getFullYear() && m === today.getMonth());
-  const todayDay = isCurrentMonth ? today.getDate() : null;
-  
-  // Si aucun jour sélectionné et c'est le mois en cours, sélectionner aujourd'hui par défaut
-  if(MV_STATE.selectedDay === null && todayDay){
-    MV_STATE.selectedDay = todayDay;
-  } else if(MV_STATE.selectedDay === null){
-    MV_STATE.selectedDay = 1;
-  } else if(MV_STATE.selectedDay > nDays){
-    MV_STATE.selectedDay = nDays;
-  }
-  
-  let html = '';
-  for(let day=1; day<=nDays; day++){
-    const dayDate = new Date(y, m, day);
-    const dayName = FR_DAYS[dayDate.getDay()];
-    const isToday = day === todayDay;
-    const isSelected = day === MV_STATE.selectedDay;
-    let hasSales = false;
-    for(const p of PRODUCTS){
-      if(getSale(mk, p.code, day) > 0){ hasSales = true; break; }
-    }
-    html += `<button class="mv-day-btn ${isToday?'today':''} ${isSelected?'selected':''} ${hasSales?'has-sales':''}" data-day="${day}">
-      <div class="mvd-day">${day}</div>
-      <div class="mvd-name">${dayName}</div>
-    </button>`;
-  }
-  strip.innerHTML = html;
-  
-  strip.querySelectorAll('.mv-day-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      MV_STATE.selectedDay = parseInt(btn.dataset.day);
-      renderMvDayStrip();
-      renderMvList();
-      setTimeout(() => {
-        const sel = strip.querySelector('.mv-day-btn.selected');
-        if(sel) sel.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
-      }, 30);
-    });
-  });
-  
-  if(!strip._scrolled){
-    strip._scrolled = true;
-    setTimeout(() => {
-      const sel = strip.querySelector('.mv-day-btn.selected');
-      if(sel) sel.scrollIntoView({behavior:'auto', inline:'center', block:'nearest'});
-    }, 50);
-  }
-}
-
-function renderMvGammeStrip(){
-  const strip = document.getElementById('mvGammeStrip');
-  if(!strip) return;
-  const gammes = [];
-  const seen = new Set();
-  PRODUCTS.forEach(p => {
-    if(!seen.has(p.gamme)){ seen.add(p.gamme); gammes.push(p.gamme); }
-  });
-  
-  let html = `<button class="mv-gamme-chip ${MV_STATE.selectedGamme === null ? 'on' : ''}" data-gamme="">Toutes</button>`;
-  gammes.forEach(g => {
-    html += `<button class="mv-gamme-chip ${MV_STATE.selectedGamme === g ? 'on' : ''}" data-gamme="${escapeHtml(g)}">${escapeHtml(g)}</button>`;
-  });
-  strip.innerHTML = html;
-  
-  strip.querySelectorAll('.mv-gamme-chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      MV_STATE.selectedGamme = chip.dataset.gamme || null;
-      renderMvGammeStrip();
-      renderMvList();
-    });
-  });
-}
-
-function renderMvList(){
-  const list = document.getElementById('mvList');
-  if(!list) return;
-  const mk = monthKey(STATE.current);
-  const day = MV_STATE.selectedDay;
-  
-  let visible = PRODUCTS.slice();
-  if(MV_STATE.selectedGamme){
-    visible = visible.filter(p => p.gamme === MV_STATE.selectedGamme);
-  }
-  if(MV_STATE.search){
-    visible = visible.filter(p => 
-      p.code.toLowerCase().includes(MV_STATE.search) ||
-      p.designation.toLowerCase().includes(MV_STATE.search)
-    );
-  }
-  
-  const baseOrderIdx = {};
-  window._basePRODUCTS.forEach((p, i) => { baseOrderIdx[p.code] = i; });
-  Object.values(STATE.customProducts).forEach((p, i) => {
-    if(baseOrderIdx[p.code] === undefined) baseOrderIdx[p.code] = 10000 + i;
-  });
-  visible.sort((a,b) => {
-    const idx = (g) => STATE.gammeOrder && STATE.gammeOrder[g] !== undefined ? STATE.gammeOrder[g] : (GAMME_ORDER.indexOf(g) === -1 ? 9999 : GAMME_ORDER.indexOf(g));
-    const ga = idx(a.gamme), gb = idx(b.gamme);
-    if(ga !== gb) return ga - gb;
-    if(a.gamme !== b.gamme) return a.gamme.localeCompare(b.gamme);
-    const oa = STATE.order[a.code], ob = STATE.order[b.code];
-    if(oa !== undefined && ob !== undefined) return oa - ob;
-    if(oa !== undefined) return -1;
-    if(ob !== undefined) return 1;
-    return (baseOrderIdx[a.code]||0) - (baseOrderIdx[b.code]||0);
-  });
-  
-  let html = '';
-  let lastGamme = null;
-  visible.forEach(p => {
-    if(!MV_STATE.selectedGamme && p.gamme !== lastGamme){
-      html += `<div class="mv-gamme-header">${escapeHtml(p.gamme)}</div>`;
-      lastGamme = p.gamme;
-    }
-    const sActuel = stockFin(mk, p.code);
-    const saleToday = day ? getSale(mk, p.code, day) : 0;
-    const stockCls = sActuel <= 0 ? 'zero' : '';
-    
-    html += `<div class="mv-prod-card" data-code="${p.code}">
-      <div class="mv-pc-info">
-        <div class="mv-pc-name">${escapeHtml(p.designation)}</div>
-        <div class="mv-pc-meta">
-          <span class="mv-pc-code">${p.code}</span>
-          <span class="mv-pc-stock ${stockCls}">${sActuel}</span>
-        </div>
-      </div>
-      <div class="mv-pc-controls">
-        <button class="mv-pc-qbtn mv-pc-minus" data-code="${p.code}">−</button>
-        <div class="mv-pc-qval ${saleToday===0?'zero':''}">${saleToday}</div>
-        <button class="mv-pc-qbtn mv-pc-plus" data-code="${p.code}">+</button>
-        <button class="mv-pc-more" data-code="${p.code}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
-        </button>
-      </div>
-    </div>`;
-  });
-  
-  if(visible.length === 0){
-    html = '<div style="padding:40px 20px;text-align:center;color:var(--muted);font-size:13px">Aucun produit trouvé</div>';
-  }
-  
-  list.innerHTML = html;
-  
-  // Délégation event sur la liste (robuste au re-render)
-  if(!list._delegated){
-    list._delegated = true;
-    list.addEventListener('click', async e => {
-      const mkLive = monthKey(STATE.current);
-      const dayLive = MV_STATE.selectedDay;
-      
-      const plus = e.target.closest('.mv-pc-plus');
-      if(plus){
-        e.stopPropagation();
-        if(!dayLive){ showToast('Sélectionne un jour','err'); return; }
-        const code = plus.dataset.code;
-        const cur = getSale(mkLive, code, dayLive);
-        const nv = cur + 1;
-        try { await saveSale(mkLive, code, dayLive, nv); updateMvCard(code); flashMvCard(plus.closest('.mv-prod-card')); }
-        catch(err){ showToast('Erreur','err'); }
-        return;
-      }
-      const minus = e.target.closest('.mv-pc-minus');
-      if(minus){
-        e.stopPropagation();
-        if(!dayLive){ showToast('Sélectionne un jour','err'); return; }
-        const code = minus.dataset.code;
-        const cur = getSale(mkLive, code, dayLive);
-        const nv = Math.max(0, cur - 1);
-        if(nv === cur) return;
-        try { await saveSale(mkLive, code, dayLive, nv); updateMvCard(code); flashMvCard(minus.closest('.mv-prod-card')); }
-        catch(err){ showToast('Erreur','err'); }
-        return;
-      }
-      const more = e.target.closest('.mv-pc-more');
-      if(more){
-        e.stopPropagation();
-        openMvSheet(more.dataset.code);
-        return;
-      }
-      const card = e.target.closest('.mv-prod-card');
-      if(card){
-        openMvSheet(card.dataset.code);
-      }
-    });
-  }
-}
-
-function updateMvCard(code){
-  const mk = monthKey(STATE.current);
-  const day = MV_STATE.selectedDay;
-  const card = document.querySelector(`.mv-prod-card[data-code="${code}"]`);
-  if(!card) return;
-  const valEl = card.querySelector('.mv-pc-qval');
-  const saleToday = day ? getSale(mk, code, day) : 0;
-  valEl.textContent = saleToday;
-  valEl.classList.toggle('zero', saleToday === 0);
-  const stockEl = card.querySelector('.mv-pc-stock');
-  const newStock = stockFin(mk, code);
-  stockEl.textContent = newStock;
-  stockEl.classList.toggle('zero', newStock <= 0);
-  // Refresh day strip pour rejouer la pastille has-sales
-  renderMvDayStrip();
-}
-
-function flashMvCard(card){
-  if(!card) return;
-  card.style.transition = 'background .15s';
-  card.style.background = 'rgba(154,115,64,.20)';
-  setTimeout(() => { card.style.background = ''; }, 500);
-}
-
-function openMvSheet(code){
-  MV_STATE.currentProduct = code;
-  const p = PRODUCTS.find(x => x.code === code);
-  if(!p) return;
-  const mk = monthKey(STATE.current);
-  const day = MV_STATE.selectedDay;
-  
-  document.getElementById('mvSheetTitle').textContent = p.designation;
-  document.getElementById('mvSheetSub').textContent = `${p.code}  ·  ${p.gamme}`;
-  
-  document.getElementById('mvStatDebut').textContent = stockDebut(mk, code);
-  const sActuel = stockFin(mk, code);
-  const statActuel = document.getElementById('mvStatActuel');
-  statActuel.querySelector('.v').textContent = sActuel;
-  statActuel.classList.toggle('zero', sActuel <= 0);
-  document.getElementById('mvStatVentes').textContent = sumSales(mk, code);
-  
-  const saleVal = day ? getSale(mk, code, day) : 0;
-  document.getElementById('mvSaleInput').value = saleVal;
-  document.getElementById('mvSheet').classList.add('open');
-  document.getElementById('mvBackdrop').classList.add('open');
-}
-
-function closeMvSheet(){
-  document.getElementById('mvSheet').classList.remove('open');
-  document.getElementById('mvBackdrop').classList.remove('open');
-  MV_STATE.currentProduct = null;
-}
-
-// Init handlers mobile (une seule fois)
-(function initMobileHandlers(){
-  const searchInput = document.getElementById('mvSearchInput');
-  if(searchInput){
-    searchInput.addEventListener('input', e => {
-      MV_STATE.search = e.target.value.toLowerCase().trim();
-      renderMvList();
-    });
-  }
-  
-  const btnAdd = document.getElementById('mvBtnAdd');
-  if(btnAdd) btnAdd.addEventListener('click', () => openProductModal(null));
-  
-  const bsClose = document.getElementById('mvBsClose');
-  if(bsClose) bsClose.addEventListener('click', closeMvSheet);
-  
-  const backdrop = document.getElementById('mvBackdrop');
-  if(backdrop) backdrop.addEventListener('click', closeMvSheet);
-  
-  const saleInput = document.getElementById('mvSaleInput');
-  const saleMinus = document.getElementById('mvSaleMinus');
-  const salePlus = document.getElementById('mvSalePlus');
-  
-  async function saveSaleFromSheet(qty){
-    const code = MV_STATE.currentProduct;
-    const day = MV_STATE.selectedDay;
-    if(!code || !day) return;
-    const mk = monthKey(STATE.current);
-    try {
-      await saveSale(mk, code, day, qty);
-      const sActuel = stockFin(mk, code);
-      const statActuel = document.getElementById('mvStatActuel');
-      statActuel.querySelector('.v').textContent = sActuel;
-      statActuel.classList.toggle('zero', sActuel <= 0);
-      document.getElementById('mvStatVentes').textContent = sumSales(mk, code);
-      updateMvCard(code);
-    } catch(e){ showToast('Erreur','err'); }
-  }
-  
-  if(saleInput){
-    saleInput.addEventListener('focus', () => saleInput.select());
-    saleInput.addEventListener('blur', () => {
-      const qty = Math.max(0, parseInt(saleInput.value) || 0);
-      saleInput.value = qty;
-      saveSaleFromSheet(qty);
-    });
-    saleInput.addEventListener('keydown', e => {
-      if(e.key === 'Enter'){ e.preventDefault(); saleInput.blur(); }
-    });
-  }
-  if(saleMinus){
-    saleMinus.addEventListener('click', () => {
-      const cur = parseInt(saleInput.value) || 0;
-      const nv = Math.max(0, cur - 1);
-      saleInput.value = nv;
-      saveSaleFromSheet(nv);
-    });
-  }
-  if(salePlus){
-    salePlus.addEventListener('click', () => {
-      const cur = parseInt(saleInput.value) || 0;
-      const nv = cur + 1;
-      saleInput.value = nv;
-      saveSaleFromSheet(nv);
-    });
-  }
-  
-  document.querySelectorAll('.mv-bs-action').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const kind = btn.dataset.mvKind;
-      const code = MV_STATE.currentProduct;
-      if(!code) return;
-      closeMvSheet();
-      setTimeout(() => openMvModal(code, kind), 100);
-    });
-  });
-})();
-
-// Re-render mobile au resize si on bascule de desktop vers mobile
-window.addEventListener('resize', () => {
-  if(window.innerWidth <= 900) renderMobile();
-});
 
 render();
 </script>
