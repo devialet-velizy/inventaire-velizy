@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Inventaire Vélizy</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+  import { getDatabase, ref, set, remove, onValue } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD8z5rdRhkHin_BJ0yogWJdrUN5NUAJY8E",
+    authDomain: "devialet-boutique.firebaseapp.com",
+    databaseURL: "https://devialet-boutique-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "devialet-boutique",
+    storageBucket: "devialet-boutique.firebasestorage.app",
+    messagingSenderId: "49521104795",
+    appId: "1:49521104795:web:c35b485f0461f504cff33e"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const ROOT = 'inventaire-velizy-v8';
+
+  window._fb = {
+    ready: true,
+    async saveSale(mk, code, day, qty){
+      const path = `${ROOT}/data/${mk}/${code}/d${day}`;
+      if(!qty) await remove(ref(db, path));
+      else await set(ref(db, path), qty);
+    },
+    async saveMovement(mk, code, kind, mvId, mv){
+      await set(ref(db, `${ROOT}/movements/${mk}/${code}/${kind}/${mvId}`), mv);
+    },
+    async deleteMovement(mk, code, kind, mvId){
+      await remove(ref(db, `${ROOT}/movements/${mk}/${code}/${kind}/${mvId}`));
+    },
+    async saveStockInit(mk, code, val){
+      const path = `${ROOT}/stockInit/${mk}/${code}`;
+      if(val === null || val === undefined || val === '') await remove(ref(db, path));
+      else await set(ref(db, path), val);
+    },
+    async saveOrder(order){
+      await set(ref(db, `${ROOT}/order`), order);
+    },
+    async saveGammeOrder(gammeOrder){
+      await set(ref(db, `${ROOT}/gammeOrder`), gammeOrder);
+    },
+    async saveCustomProduct(p){
+      await set(ref(db, `${ROOT}/customProducts/${p.code}`), p);
+    },
+    async deleteCustomProduct(code){
+      await remove(ref(db, `${ROOT}/customProducts/${code}`));
+    },
+    async saveProductEdit(code, edit){
+      await set(ref(db, `${ROOT}/productEdits/${code}`), edit);
+    },
+    async markDeleted(code, deleted){
+      const path = `${ROOT}/deletedProducts/${code}`;
+      if(!deleted) await remove(ref(db, path));
+      else await set(ref(db, path), deleted);
+    },
+    onSync(callback){
+      onValue(ref(db, ROOT), snap => callback(snap.exists() ? snap.val() : {}));
+    }
+  };
+  window.dispatchEvent(new Event('firebase-ready'));
+</script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  /* Devialet — blanc cassé, noir profond, cuivre/champagne discret */
+  --bg:#faf8f4;
+  --surface:#ffffff;
+  --surface-2:#f3f0e9;
+  --surface-3:#e8e3d8;
+  --border:#e2ddd0;
+  --border-strong:#c0b9a8;
+  --ink:#0e0e0c;
+  --ink-2:#2f2c25;
+  --muted:#807a6e;
+  --muted-2:#a8a193;
+  --accent:#9a7340;
+  --accent-2:#b88a52;
+  /* Mouvements : variations sobres autour des couleurs sourdes */
+  --green:#5f7a4a;
+  --green-bg:rgba(95,122,74,.10);
+  --blue:#3f5f7a;
+  --blue-bg:rgba(63,95,122,.10);
+  --red:#9c4636;
+  --red-bg:rgba(156,70,54,.10);
+  --amber:#8c6a2a;
+  --amber-bg:rgba(140,106,42,.10);
+  --r:10px;
+  --font:'Inter',-apple-system,sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh;font-size:14px;-webkit-font-smoothing:antialiased;overflow:hidden}
+
+#lock{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#lock.hidden{display:none}
+.lock-logo{width:60px;height:60px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border-strong);display:flex;align-items:center;justify-content:center;margin-bottom:28px}
+.lock-logo::after{content:'';width:14px;height:14px;border-radius:50%;background:var(--accent)}
+.lock-brand{font-size:20px;font-weight:600;margin-bottom:36px}
+.lock-sub{font-size:11px;color:var(--muted);margin-bottom:36px;letter-spacing:.1em;text-transform:uppercase}
+.lock-input{width:220px;text-align:center;font-family:var(--mono);font-size:22px;font-weight:500;letter-spacing:.18em;padding:14px;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);outline:none;margin-bottom:10px}
+.lock-input:focus{border-color:var(--accent)}
+.lock-btn{width:220px;padding:12px;border-radius:10px;background:var(--accent);border:none;color:#1a1a17;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.lock-btn:hover{background:var(--accent-2)}
+.lock-err{font-size:12px;color:var(--red);height:18px;margin-top:8px}
+
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;height:64px}
+.h-logo{width:32px;height:32px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border-strong);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.h-logo::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.h-title{display:flex;flex-direction:column;line-height:1.2}
+.h-title b{font-size:15px;font-weight:600}
+.h-title small{font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+
+.month-nav{display:flex;align-items:center;gap:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:4px}
+.month-nav button{width:30px;height:30px;border:none;background:transparent;color:var(--ink-2);cursor:pointer;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.month-nav button:hover{background:var(--surface-3);color:var(--ink)}
+.month-nav svg{width:14px;height:14px}
+.month-label{font-size:13px;font-weight:600;min-width:150px;text-align:center;text-transform:capitalize;padding:4px 6px;cursor:pointer;border-radius:6px;transition:background .15s,color .15s}
+.month-label:hover{background:var(--surface-3);color:var(--accent)}
+.month-label.is-today{color:var(--accent)}
+
+.search{position:relative;flex:1;max-width:260px}
+.search input{width:100%;padding:8px 12px 8px 32px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);font-size:13px;color:var(--ink);outline:none;font-family:inherit}
+.search input:focus{border-color:var(--accent)}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--muted)}
+
+.h-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.sync{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);padding:5px 10px;border-radius:14px;background:var(--surface-2)}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--muted-2);transition:all .2s}
+.sync-dot.ok{background:var(--green);box-shadow:0 0 8px rgba(127,166,110,.6)}
+.sync-dot.err{background:var(--red)}
+.sync-dot.spin{background:var(--amber);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.btn{padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;transition:all .18s cubic-bezier(.22,1,.36,1)}
+.btn:hover{background:var(--surface-3);color:var(--ink);border-color:var(--border-strong);transform:translateY(-1px);box-shadow:0 2px 8px rgba(31,29,24,.08)}
+.btn:active{transform:translateY(0);box-shadow:none}
+.btn svg{width:13px;height:13px}
+
+/* helper bar */
+.helper{padding:10px 24px;background:var(--surface);border-bottom:1px solid var(--border);font-size:12px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.helper b{color:var(--ink-2);font-weight:600}
+.helper .formula{font-family:var(--mono);color:var(--accent);background:var(--surface-2);padding:3px 9px;border-radius:5px;font-size:11.5px;border:1px solid var(--border)}
+.helper-tip{margin-left:auto;color:var(--muted-2);font-size:11px}
+.helper-tip kbd{display:inline-block;padding:1px 5px;font-family:var(--mono);font-size:10px;font-weight:600;color:var(--ink-2);background:var(--surface);border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:4px;margin:0 1px;line-height:1.3}
+
+.sheet-wrap{height:calc(100vh - 64px);overflow:auto;background:var(--bg)}
+.sheet{background:var(--surface);width:fit-content;min-width:100%}
+
+table.sheet-tbl{border-collapse:separate;border-spacing:0;font-size:12.5px;width:100%}
+.sheet-tbl th,.sheet-tbl td{border-bottom:1px solid var(--border);border-right:1px solid var(--border);padding:0;text-align:center;height:36px;vertical-align:middle}
+.sheet-tbl th:last-child,.sheet-tbl td:last-child{border-right:none}
+
+.sheet-tbl thead th{background:var(--surface-2);font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;position:sticky;top:0;z-index:3;padding:8px 4px;height:auto;line-height:1.25}
+.sheet-tbl thead th .col-icon{display:block;font-size:13px;margin-bottom:2px;font-weight:700}
+
+/* Code + Désignation restent collés à gauche en permanence */
+.col-code{position:sticky;left:0;min-width:78px;max-width:78px;font-family:var(--mono);font-size:11px;color:var(--muted);padding:0 10px;text-align:left;font-weight:500;background:var(--surface);z-index:2}
+.col-name{position:sticky;left:78px;min-width:230px;max-width:230px;text-align:left;padding:0 12px;font-size:12.5px;color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--surface);z-index:2;border-right:2px solid var(--border-strong) !important}
+.col-name .m-code{display:none}
+thead .col-code, thead .col-name{background:var(--surface-2);z-index:5}
+
+.col-stockin{min-width:62px;max-width:62px;background:var(--surface);border-right:1px solid var(--border) !important}
+thead .col-stockin{background:var(--surface-2)}
+.col-stockin input{width:100%;height:100%;border:none;background:transparent;color:var(--ink);font-family:var(--mono);font-size:13px;font-weight:600;text-align:center;outline:none;padding:0;-moz-appearance:textfield;appearance:textfield}
+.col-stockin input::-webkit-outer-spin-button,.col-stockin input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.col-stockin input.computed{color:var(--muted-2)}
+.col-stockin input:focus{background:var(--ink);color:#fff;font-weight:700;box-shadow:inset 0 0 0 2px var(--accent)}
+
+/* stock actuel — large, fond cuivre doux pour qu'elle saute aux yeux */
+.col-stock{min-width:110px;max-width:110px;background:rgba(154,115,64,.06);font-family:var(--mono);font-weight:700;font-size:14px;color:var(--accent)}
+thead .col-stock{background:rgba(154,115,64,.14);color:var(--accent) !important}
+.col-stock.zero{background:rgba(156,70,54,.08);color:var(--red)}
+.col-stock.low, .col-stock.warn, .col-stock.ok{color:var(--accent)}
+
+/* ─── Movement buttons (replace direct inputs) ─── */
+.col-mv{min-width:60px;max-width:60px}
+.col-mv.liv{background:var(--green-bg)}
+.col-mv.tr-in{background:var(--blue-bg)}
+.col-mv.tr-out{background:var(--amber-bg)}
+.col-mv.cass{background:var(--red-bg)}
+.mv-btn{width:100%;height:100%;border:none;background:transparent;color:var(--muted-2);font-family:var(--mono);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;padding:0;transition:all .15s ease}
+.mv-btn:hover{background:var(--surface-3);transform:scale(1.05)}
+.mv-btn:active{transform:scale(.95)}
+.mv-btn.has{font-weight:700;font-size:14px}
+.col-mv.liv .mv-btn.has{color:var(--green)}
+.col-mv.tr-in .mv-btn.has{color:var(--blue)}
+.col-mv.tr-out .mv-btn.has{color:var(--amber)}
+.col-mv.cass .mv-btn.has{color:var(--red)}
+.mv-btn .mv-count{font-size:9px;color:var(--muted);margin-left:3px;font-weight:400;font-family:var(--mono)}
+
+/* total ventes */
+.col-total{min-width:56px;max-width:56px;background:var(--surface-2);font-family:var(--mono);font-weight:600;color:var(--accent)}
+
+thead .col-mv.liv{color:var(--green)}
+thead .col-mv.tr-in{color:var(--blue)}
+thead .col-mv.tr-out{color:var(--amber)}
+thead .col-mv.cass{color:var(--red)}
+
+/* Stock actuel : sélectionnable pour copier-coller */
+.col-stock{user-select:text;-webkit-user-select:text;cursor:cell;position:relative}
+.col-stock.selected{background:var(--ink) !important;color:#fff !important;box-shadow:inset 0 0 0 2px var(--accent)}
+
+/* Drag handle dans la ligne produit */
+.col-drag{min-width:30px;max-width:30px;background:var(--surface);position:sticky;left:0;z-index:2;padding:0}
+thead .col-drag{background:var(--surface-2);z-index:5}
+.drag-handle{width:30px;height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:grab;font-size:16px;line-height:1;letter-spacing:-2px;font-weight:700}
+.drag-handle:hover{color:var(--accent);background:var(--accent);color:#1a1a17}
+.drag-handle:active{cursor:grabbing;background:var(--accent-2)}
+tr.dragging{opacity:.35}
+tr.dragging .col-code, tr.dragging .col-name{background:var(--surface-3) !important}
+tr.drag-over-above td:not(.gamme-row td){box-shadow:inset 0 3px 0 var(--accent)}
+tr.drag-over-below td:not(.gamme-row td){box-shadow:inset 0 -3px 0 var(--accent)}
+tr.gamme-row.drag-over-above td{box-shadow:inset 0 3px 0 var(--accent)}
+tr.gamme-row.drag-over-below td{box-shadow:inset 0 -3px 0 var(--accent)}
+
+/* Toute la ligne (Code + Désignation) devient draggable au pointer */
+tr[data-code]{cursor:default}
+tr[data-code] .col-code,
+tr[data-code] .col-name{cursor:grab}
+tr[data-code] .col-code:active,
+tr[data-code] .col-name:active{cursor:grabbing}
+
+/* Code name shifted when drag handle present */
+.col-code.with-drag{left:24px}
+.col-name.with-drag{left:102px}
+
+/* Edit buttons in row */
+.row-actions{display:flex;gap:2px;justify-content:center;align-items:center;height:100%}
+.row-act{width:22px;height:22px;border:none;background:transparent;color:var(--muted-2);cursor:pointer;border-radius:4px;display:flex;align-items:center;justify-content:center;padding:0}
+.row-act:hover{background:var(--surface-3);color:var(--ink)}
+.row-act.del:hover{color:var(--red)}
+.row-act svg{width:12px;height:12px;pointer-events:none}
+.col-actions{min-width:54px;max-width:54px;background:var(--surface)}
+thead .col-actions{background:var(--surface-2)}
+
+/* ─── MODALS ─── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(31,29,24,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);z-index:500;align-items:center;justify-content:center;padding:14px;animation:fade .2s}
+.modal-overlay.open{display:flex}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{background:var(--surface);border:1px solid var(--border-strong);border-radius:14px;width:100%;max-width:540px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:slideUp .25s cubic-bezier(.22,1,.36,1);max-height:90vh;display:flex;flex-direction:column;position:relative}
+@keyframes slideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-head{padding:18px 22px 14px;border-bottom:1px solid var(--border)}
+.modal-head h2{font-size:16px;font-weight:600}
+.modal-head .m-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.modal-head .m-sub b{color:var(--accent);font-family:var(--mono);font-weight:500}
+.close-x{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:8px;border:none;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.close-x:hover{background:var(--surface-2);color:var(--ink)}
+.close-x svg{width:14px;height:14px}
+.modal-body{padding:16px 22px;overflow-y:auto;flex:1}
+.modal-foot{padding:12px 22px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+
+/* movement list */
+.mv-list{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;max-height:200px;overflow-y:auto}
+.mv-empty{padding:14px;text-align:center;color:var(--muted);font-size:12px;background:var(--surface-2);border-radius:8px;border:1px dashed var(--border)}
+.mv-item{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--surface-2);border-radius:7px;border:1px solid var(--border)}
+.mv-item .mv-date-pill{font-family:var(--mono);font-size:10.5px;color:var(--muted);min-width:48px;letter-spacing:.04em}
+.mv-item .mv-note{flex:1;font-size:12px;color:var(--ink-2);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-item .mv-q{font-family:var(--mono);font-size:13px;font-weight:600;min-width:36px;text-align:right}
+.mv-item .mv-q.pos{color:var(--green)}
+.mv-item .mv-q.neg{color:var(--red)}
+.mv-item .mv-del-btn{background:var(--red-bg);border:1px solid rgba(217,102,82,.25);color:var(--red);cursor:pointer;padding:5px 7px;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.mv-item .mv-del-btn:hover{background:var(--red);color:#fff;border-color:var(--red)}
+.mv-item .mv-del-btn svg{width:13px;height:13px;pointer-events:none}
+
+.mv-form-title{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.field-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.field-grid-full{margin-bottom:10px}
+.field label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;display:block;margin-bottom:4px;font-weight:600}
+.field input,.field select{width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink);font-size:13px;outline:none;font-family:inherit}
+.field input:focus,.field select:focus{border-color:var(--accent);background:var(--surface)}
+.field select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%238c8a83' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:26px;cursor:pointer}
+
+.btn-primary{background:var(--accent);color:#1a1a17;border-color:var(--accent);font-weight:600}
+.btn-primary:hover{background:var(--accent-2);color:#1a1a17}
+.btn-danger{color:var(--red);border-color:var(--red-bg)}
+.btn-danger:hover{background:var(--red-bg)}
+
+.summary-pill{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:9px 12px;background:var(--surface-2);border-radius:7px;border:1px solid var(--border);font-size:12px}
+
+/* Copy modal — checkbox gammes */
+.copy-gamme-row{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--surface-2);border-radius:7px;border:1px solid var(--border);cursor:pointer;transition:background .12s;user-select:none}
+.copy-gamme-row:hover{background:var(--surface-3)}
+.copy-gamme-row.checked{background:rgba(154,115,64,.08);border-color:var(--accent)}
+.copy-gamme-row input{width:16px;height:16px;cursor:pointer;accent-color:var(--blue);margin:0}
+.copy-gamme-row .cgr-name{flex:1;font-size:13px;font-weight:600;color:var(--ink)}
+.copy-gamme-row .cgr-count{font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--surface);padding:2px 7px;border-radius:4px;border:1px solid var(--border)}
+.summary-pill .lbl{color:var(--muted)}
+.summary-pill .val{font-family:var(--mono);font-weight:700;font-size:14px}
+.summary-pill .val.pos{color:var(--green)}
+.summary-pill .val.neg{color:var(--red)}
+
+/* gamme row */
+tr.gamme-row td{background:linear-gradient(90deg,rgba(212,163,115,.07),transparent);text-align:left;font-size:10.5px;font-weight:600;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;padding:8px 12px;height:30px;border-right:none !important}
+
+/* day cells */
+.day-cell{min-width:42px;max-width:42px;padding:0;transition:background .12s ease}
+.day-cell input{width:100%;height:100%;border:none;background:transparent;color:var(--ink);font-family:var(--mono);font-size:13px;font-weight:500;text-align:center;outline:none;padding:0;-moz-appearance:textfield;transition:color .15s ease,background .15s ease,transform .12s ease}
+.day-cell input::-webkit-outer-spin-button,.day-cell input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.day-cell input:focus{background:var(--ink);color:#fff;font-weight:700;box-shadow:inset 0 0 0 2px var(--accent);transform:scale(1.05)}
+.day-cell input.has-value{color:var(--accent);font-weight:600}
+.day-cell input.zero{color:var(--muted-2)}
+
+/* Saving flash animation — très visible avec checkmark */
+@keyframes saveFlash{
+  0%{background:rgba(90,138,74,0)}
+  10%{background:rgba(90,138,74,.65)}
+  60%{background:rgba(90,138,74,.55)}
+  100%{background:rgba(90,138,74,0)}
+}
+.day-cell.just-saved,
+.col-mv.just-saved,
+.col-stockin.just-saved{
+  animation:saveFlash 3s ease;
+  position:relative;
+  z-index:20;
+}
+/* Bordure verte épaisse + petit ✓ vert dans le coin */
+.day-cell.just-saved::before,
+.col-mv.just-saved::before,
+.col-stockin.just-saved::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  box-shadow:inset 0 0 0 3px var(--green);
+  animation:flashBorder 3s ease;
+  z-index:21;
+}
+.day-cell.just-saved::after,
+.col-mv.just-saved::after,
+.col-stockin.just-saved::after{
+  content:'✓';position:absolute;top:1px;right:2px;
+  font-size:11px;font-weight:900;color:var(--green);
+  pointer-events:none;
+  animation:flashBorder 3s ease;
+  z-index:22;
+  text-shadow:0 0 4px var(--surface),0 0 4px var(--surface);
+}
+@keyframes flashBorder{
+  0%,100%{opacity:0}
+  10%,60%{opacity:1}
+}
+
+/* Effet sur l'input pour qu'on voie aussi le chiffre changer de couleur */
+@keyframes saveFlashInput{
+  0%,100%{color:inherit}
+  10%,60%{color:var(--green) !important;font-weight:800 !important}
+}
+.day-cell.just-saved input,
+.col-stockin.just-saved input{animation:saveFlashInput 3s ease}
+
+/* Stock cell : animation when value changes */
+@keyframes stockBump{
+  0%{transform:scale(1)}
+  30%{transform:scale(1.18)}
+  60%{transform:scale(1.12)}
+  100%{transform:scale(1)}
+}
+.col-stock.bump{animation:stockBump 2s ease}
+
+/* active row — when a cell in the row is focused, highlight the whole row */
+tr.active-row td{background:rgba(14,14,12,.04) !important;transition:background .18s ease}
+tr.active-row td.col-code{background:rgba(14,14,12,.10) !important;color:var(--ink);font-weight:600}
+tr.active-row td.col-name{background:rgba(14,14,12,.10) !important;color:var(--ink);font-weight:700}
+
+/* hover */
+tbody tr:not(.gamme-row){transition:background .12s ease}
+tbody tr:not(.gamme-row):hover .col-code,
+tbody tr:not(.gamme-row):hover .col-name,
+tbody tr:not(.gamme-row):hover .col-stockin,
+tbody tr:not(.gamme-row):hover .col-total{background:var(--surface-3) !important;transition:background .12s ease}
+tbody tr:not(.gamme-row):hover td.day-cell{background:rgba(14,14,12,.04);transition:background .12s ease}
+tbody tr:not(.gamme-row):hover td.col-mv{filter:brightness(.96);transition:filter .12s ease}
+
+tfoot td{background:var(--surface-2);font-family:var(--mono);font-weight:600;color:var(--ink);font-size:12px;border-top:2px solid var(--border-strong)}
+tfoot td.col-name{text-align:right;color:var(--muted);font-family:var(--font);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px) scale(.95);background:var(--surface);border:1px solid var(--border-strong);padding:11px 18px;border-radius:10px;font-size:13px;font-weight:500;color:var(--ink);box-shadow:0 8px 24px rgba(31,29,24,.18),0 2px 6px rgba(31,29,24,.08);opacity:0;visibility:hidden;transition:all .25s cubic-bezier(.22,1,.36,1);z-index:600;display:flex;align-items:center;gap:9px}
+.toast.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0) scale(1)}
+.toast svg{width:14px;height:14px;color:var(--green)}
+.toast.err svg{color:var(--red)}
+
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:5px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted-2)}
+
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* ─────────── MOBILE / TABLET ─────────── */
+@media (max-width: 900px){
+  body{font-size:13px}
+  
+  header{padding:8px 10px;gap:8px;height:auto;min-height:54px;flex-wrap:nowrap}
+  .h-logo{width:28px;height:28px}
+  .h-title{display:none}
+  .month-nav{padding:2px;gap:2px;flex-shrink:0}
+  .month-nav button{width:32px;height:32px}
+  .month-label{font-size:12px;min-width:90px;padding:0 2px;font-weight:600}
+  .search{max-width:none;min-width:0;flex:1}
+  .search input{padding:7px 10px 7px 28px;font-size:12px}
+  .search svg{width:12px;height:12px;left:8px}
+  .h-right{gap:6px}
+  .sync{padding:4px 8px;font-size:10px}
+  #syncTxt{display:none}
+  .btn{padding:6px 10px;font-size:11px}
+  .btn-lbl{display:none}
+  .helper{display:none}
+  
+  .helper{display:none}
+  
+  .sheet-wrap{padding:6px 6px;height:calc(100vh - 54px)}
+  .sheet{border-radius:8px}
+  
+  .sheet-tbl{font-size:11.5px}
+  .sheet-tbl th, .sheet-tbl td{height:34px}
+  .sheet-tbl thead th{font-size:9px;padding:5px 2px;letter-spacing:.04em}
+  .sheet-tbl thead th .col-icon{font-size:11px;margin-bottom:1px}
+  
+  /* Code + Désignation restent figés à gauche, mais plus étroits */
+  .col-code{position:sticky;left:0;min-width:54px;max-width:54px;padding:0 6px;font-size:9.5px;background:var(--surface);z-index:2}
+  thead .col-code{background:var(--surface-2);z-index:5}
+  .col-name{position:sticky;left:54px;min-width:130px;max-width:130px;padding:0 8px;font-size:11.5px;border-right:2px solid var(--accent) !important;background:var(--surface);z-index:2;font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  thead .col-name{background:var(--surface-2);z-index:5}
+  .col-name .m-code{display:none}
+  
+  .col-stockin{min-width:48px;max-width:48px}
+  .col-stockin input{font-size:12px}
+  
+  .col-stock{min-width:50px;max-width:50px;font-size:13px;border-left-width:2px !important}
+  .col-total{min-width:42px;max-width:42px;font-size:11px}
+  
+  /* Jours plus étroits */
+  .day-cell{min-width:36px;max-width:36px}
+  .day-cell input{font-size:12.5px}
+  
+  /* Mouvements plus étroits */
+  .col-mv{min-width:50px;max-width:50px}
+  .col-mv input{font-size:12px}
+  
+  /* Touch: input plus haut pour cible doigts */
+  input[type=number]{font-size:16px !important} /* iOS: 16px = pas de zoom auto */
+  .day-cell input,.col-mv input,.col-stockin input{font-size:14px !important;font-weight:600}
+  .day-cell input:focus,.col-mv input:focus,.col-stockin input:focus{font-size:18px !important}
+  
+  /* Gamme row plus compacte */
+  tr.gamme-row td{font-size:9.5px;padding:6px 8px;height:24px}
+  
+  /* Lock screen mobile */
+  .lock-input,.lock-btn{width:80vw;max-width:280px}
+}
+
+/* Très petit écran (iPhone SE etc) */
+@media (max-width: 420px){
+  .col-code{min-width:46px;max-width:46px;font-size:9px;padding:0 4px}
+  .col-name{left:46px;min-width:104px;max-width:104px;padding:0 6px;font-size:11px}
+  .day-cell{min-width:32px;max-width:32px}
+  .col-mv{min-width:46px;max-width:46px}
+  .month-label{min-width:70px;font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<div id="lock">
+  <div class="lock-logo"></div>
+  <div class="lock-brand">Inventaire Vélizy</div>
+  <input type="password" class="lock-input" id="lockInput" placeholder="••••••" inputmode="numeric">
+  <button class="lock-btn" id="lockBtn">Accéder</button>
+  <div class="lock-err" id="lockErr"></div>
+</div>
+
+<header>
+  <div class="h-logo"></div>
+  <div class="h-title"><b>Vélizy</b><small>Inventaire</small></div>
+  
+  <div class="month-nav">
+    <button id="prevMonth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <div class="month-label" id="monthLabel" title="Cliquer pour revenir au mois en cours">—</div>
+    <button id="nextMonth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>
+  </div>
+  
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="searchInput" placeholder="Filtrer…">
+  </div>
+  
+  <div class="h-right">
+    <div class="sync"><span class="sync-dot" id="syncDot"></span><span id="syncTxt">…</span></div>
+    <button class="btn" id="btnCopyStocks" title="Copier tous les stocks actuels">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span class="btn-lbl">Copier stocks</span>
+    </button>
+    <button class="btn" id="btnAddProduct" title="Ajouter un produit">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span class="btn-lbl">Produit</span>
+    </button>
+    <button class="btn" id="btnExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span class="btn-lbl">CSV</span></button>
+  </div>
+</header>
+
+<div class="sheet-wrap">
+  <div class="sheet">
+    <table class="sheet-tbl" id="sheetTbl"></table>
+  </div>
+</div>
+
+<!-- Modal: Mouvement (Livraison/Transfert/Casse) -->
+<div class="modal-overlay" id="modalMv">
+  <div class="modal">
+    <button class="close-x" data-close="modalMv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="modal-head">
+      <h2 id="mvModalTitle">Mouvement</h2>
+      <div class="m-sub" id="mvModalSub"></div>
+    </div>
+    <div class="modal-body">
+      <div class="mv-form-title">Mouvements de ce mois</div>
+      <div class="mv-list" id="mvList"></div>
+      <div class="mv-form-title">Ajouter un mouvement</div>
+      <div class="field-grid">
+        <div class="field"><label>Date</label><input type="date" id="mvDate"></div>
+        <div class="field"><label>Quantité</label><input type="number" inputmode="numeric" min="1" id="mvQty" placeholder="ex: 3"></div>
+      </div>
+      <div class="field-grid-full field"><label>Note / référence</label><input type="text" id="mvNote" placeholder="BL n°…, RM→V2, client X…"></div>
+      <div class="summary-pill">
+        <span class="lbl">Total du mois pour ce produit</span>
+        <span class="val" id="mvSummary">0</span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="modalMv">Fermer</button>
+      <button class="btn btn-primary" id="mvAdd">+ Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Copier stocks (choix des gammes) -->
+<div class="modal-overlay" id="modalCopy">
+  <div class="modal">
+    <button class="close-x" data-close="modalCopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="modal-head">
+      <h2>Copier les stocks</h2>
+      <div class="m-sub">Coche les gammes à inclure dans la copie</div>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <button class="btn" id="copyAllGammes">Tout cocher</button>
+        <button class="btn" id="copyNoneGammes">Tout décocher</button>
+      </div>
+      <div id="copyGammeList" style="display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow-y:auto"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close="modalCopy">Annuler</button>
+      <button class="btn btn-primary" id="copyDo">Copier</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Produit (ajout/edit) -->
+<div class="modal-overlay" id="modalProduct">
+  <div class="modal">
+    <button class="close-x" data-close="modalProduct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="modal-head">
+      <h2 id="pModalTitle">Nouveau produit</h2>
+      <div class="m-sub" id="pModalSub">Ajoute une référence à l'inventaire</div>
+    </div>
+    <div class="modal-body">
+      <div class="field-grid">
+        <div class="field"><label>Code</label><input type="text" id="pCode" placeholder="ex: KW898" autocapitalize="characters"></div>
+        <div class="field">
+          <label>Gamme</label>
+          <div style="display:flex;gap:6px">
+            <select id="pGamme" style="flex:1"></select>
+            <button type="button" class="btn" id="pNewGamme" title="Créer une nouvelle gamme" style="padding:8px 10px;flex-shrink:0">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="field-grid-full field" id="pNewGammeField" style="display:none"><label>Nom de la nouvelle gamme</label><input type="text" id="pNewGammeName" placeholder="ex: NOUVELLE GAMME" autocapitalize="characters"></div>
+      <div class="field-grid-full field"><label>Désignation</label><input type="text" id="pName" placeholder="ex: Phantom II 95dB Iconic White"></div>
+      <div class="field-grid">
+        <div class="field"><label>Stock initial (ce mois)</label><input type="number" inputmode="numeric" min="0" id="pStock" placeholder="0"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="pDelete" style="display:none">Supprimer</button>
+      <button class="btn" data-close="modalProduct">Annuler</button>
+      <button class="btn btn-primary" id="pSave">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toastTxt">Enregistré</span>
+</div>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toastTxt">Enregistré</span>
+</div>
+
+<script>
+let PRODUCTS = [{"code": "KW898", "designation": "Ultimate 108db Light Pearl", "gamme": "ULTIMATE I", "stock": 6}, {"code": "LP770", "designation": "Ultimate 108db Deep Forest", "gamme": "ULTIMATE I", "stock": 5}, {"code": "FD262", "designation": "Ultimate 108db Opéra", "gamme": "ULTIMATE I", "stock": 3}, {"code": "AP973", "designation": "Tree Ultimate Deep  Forest", "gamme": "ULTIMATE I", "stock": 5}, {"code": "YB629", "designation": "Tree Ultimate Light Pearl", "gamme": "ULTIMATE I", "stock": 4}, {"code": "DF103", "designation": "Tree White Mat", "gamme": "ULTIMATE I", "stock": 4}, {"code": "VT811", "designation": "Treepod White Mat", "gamme": "ULTIMATE I", "stock": 4}, {"code": "AR343", "designation": "Treepod Ultimate Deep Forest", "gamme": "ULTIMATE I", "stock": 6}, {"code": "PV669", "designation": "Treepod Ultimate Light Pearl", "gamme": "ULTIMATE I", "stock": 6}, {"code": "AG463", "designation": "Gecko Ultimate Deep Forest", "gamme": "ULTIMATE I", "stock": 3}, {"code": "AU891", "designation": "Gecko Ultimate Light Pearl", "gamme": "ULTIMATE I", "stock": 3}, {"code": "GX887", "designation": "Ultimate 98db Light Pearl", "gamme": "ULTIMATE II", "stock": 4}, {"code": "DU873", "designation": "Ultimate 98db Deep Forest", "gamme": "ULTIMATE II", "stock": 6}, {"code": "FG743", "designation": "Ultimate 98db Opéra", "gamme": "ULTIMATE II", "stock": 6}, {"code": "YU810", "designation": "Tree Ultimate 98db Deep Forest", "gamme": "ULTIMATE II", "stock": 6}, {"code": "YH937", "designation": "Tree Ultimate 98db Light Pearl", "gamme": "ULTIMATE II", "stock": 6}, {"code": "JM439", "designation": "Tree Phantom II White", "gamme": "ULTIMATE II", "stock": 5}, {"code": "SP800", "designation": "Gecko Phantom II", "gamme": "ULTIMATE II", "stock": 4}, {"code": "PZ304", "designation": "Gecko Ultimate 98db Deep Forest", "gamme": "ULTIMATE II", "stock": 3}, {"code": "TU702", "designation": "Gecko Ultimate 98db Light Pearl", "gamme": "ULTIMATE II", "stock": 5}, {"code": "JE832", "designation": "Devialet Mania Light Grey with dock", "gamme": "DEVIALET MANIA", "stock": 4}, {"code": "MG209", "designation": "Devialet Mania Deep Black with dock", "gamme": "DEVIALET MANIA", "stock": 6}, {"code": "EP400", "designation": "Devialet Mania Opéra", "gamme": "DEVIALET MANIA", "stock": 3}, {"code": "XE049", "designation": "Devialet Mania Cocoon light grey", "gamme": "DEVIALET MANIA", "stock": 3}, {"code": "LY681", "designation": "Devialet Mania White Mist", "gamme": "DEVIALET MANIA", "stock": 0}, {"code": "MR296", "designation": "Devialet Mania Rose Bloom", "gamme": "DEVIALET MANIA", "stock": 0}, {"code": "LQ464", "designation": "Devialet Mania Moss Green", "gamme": "DEVIALET MANIA", "stock": 0}, {"code": "LR161", "designation": "Gemini II black", "gamme": "GEMINI II", "stock": 8}, {"code": "EL213", "designation": "Gemini II white", "gamme": "GEMINI II", "stock": 6}, {"code": "NH742", "designation": "Gemini II OdP", "gamme": "GEMINI II", "stock": 8}, {"code": "FB412", "designation": "Gemini II Deep Forest", "gamme": "GEMINI II", "stock": 7}, {"code": "LE490", "designation": "Gemini II Light Pearl", "gamme": "GEMINI II", "stock": 8}, {"code": "LH929", "designation": "Devialet DIONE", "gamme": "DIONE", "stock": 2}, {"code": "LE231", "designation": "Devialet Dione Opéra", "gamme": "DIONE", "stock": 1}, {"code": "ZU309", "designation": "Remote Ultimate Deep Forest", "gamme": "REMOTE", "stock": 6}, {"code": "AX810", "designation": "REmote Ultimate Light Pearl", "gamme": "REMOTE", "stock": 4}, {"code": "AX211", "designation": "Remote Matte white", "gamme": "REMOTE", "stock": 8}, {"code": "ME810", "designation": "Arch", "gamme": "ARCH", "stock": 4}, {"code": "TL384", "designation": "Shopping bags Ultimate 108db", "gamme": "SHOPPING BAG / CARES", "stock": 60}, {"code": "ZF717", "designation": "Shopping bags Ultimate 98db", "gamme": "SHOPPING BAG / CARES", "stock": 60}, {"code": "FM629", "designation": "Tote bag", "gamme": "SHOPPING BAG / CARES", "stock": 60}, {"code": "YK617", "designation": "Care Ultimate 108db", "gamme": "SHOPPING BAG / CARES", "stock": 10}, {"code": "HM078", "designation": "Care Ultimate 98db", "gamme": "SHOPPING BAG / CARES", "stock": 10}, {"code": "RS371", "designation": "Care Mania", "gamme": "SHOPPING BAG / CARES", "stock": 26}, {"code": "TD679", "designation": "Care Dione", "gamme": "SHOPPING BAG / CARES", "stock": 9}, {"code": "BB280", "designation": "Cocoon Phantom I", "gamme": "PHANTOM I LEGACY", "stock": 3}, {"code": "YV710", "designation": "Gecko Phantom I", "gamme": "PHANTOM I LEGACY", "stock": 5}, {"code": "ZM610", "designation": "Phantom I 103 db Light Chrome", "gamme": "PHANTOM I LEGACY", "stock": 4}, {"code": "MM615", "designation": "Phantom I 108 db Dark Chrome", "gamme": "PHANTOM I LEGACY", "stock": 2}, {"code": "MM611", "designation": "Phantom I 108 db Gold", "gamme": "PHANTOM I LEGACY", "stock": 5}, {"code": "MM168", "designation": "Phantom I 108 db Opera de Paris", "gamme": "PHANTOM I LEGACY", "stock": 2}, {"code": "TR671", "designation": "Tree Black Mat", "gamme": "PHANTOM I LEGACY", "stock": 4}, {"code": "HW511", "designation": "Phantom II 98db White", "gamme": "PHANTOM II LEGACY", "stock": 4}, {"code": "PA511", "designation": "Phantom II 95 db White", "gamme": "PHANTOM II LEGACY", "stock": 3}, {"code": "GG874", "designation": "Phantom II 98 dB Opera de Paris", "gamme": "PHANTOM II LEGACY", "stock": 5}, {"code": "HW515", "designation": "Phantom II 98db Black", "gamme": "PHANTOM II LEGACY", "stock": 3}, {"code": "PA515", "designation": "Phantom II 95db Black", "gamme": "PHANTOM II LEGACY", "stock": 2}, {"code": "GF260", "designation": "108 REFURB DARK CHROME", "gamme": "REFURBISHED", "stock": 0}, {"code": "ZU863", "designation": "108 REFURB GOLD", "gamme": "REFURBISHED", "stock": 0}, {"code": "DY728", "designation": "103 REFURB LIGHT CHROME", "gamme": "REFURBISHED", "stock": 2}, {"code": "CJ648", "designation": "103 REFURB BLACK", "gamme": "REFURBISHED", "stock": 0}, {"code": "VN037", "designation": "98 REFURB WHITE", "gamme": "REFURBISHED", "stock": 0}, {"code": "RZ073", "designation": "98 REFURB BLACK", "gamme": "REFURBISHED", "stock": 0}, {"code": "AC011", "designation": "95 REFURB WHITE", "gamme": "REFURBISHED", "stock": 0}, {"code": "KW031", "designation": "95 REFURB BLACK", "gamme": "REFURBISHED", "stock": 0}, {"code": "AH234", "designation": "DIONE REFURB BLACK", "gamme": "REFURBISHED", "stock": 0}, {"code": "TD487", "designation": "MANIA REFUB GREY", "gamme": "REFURBISHED", "stock": 0}, {"code": "EG298", "designation": "MANIA REFURB DEEP BLACK", "gamme": "REFURBISHED", "stock": 0}, {"code": "VT319", "designation": "Pro-Ject Debut Pro-S White", "gamme": "PLATINES", "stock": 0}, {"code": "DC006", "designation": "Pro-Ject Debut Pro-S Black", "gamme": "PLATINES", "stock": 0}, {"code": "EF077", "designation": "Devialet Charging Station", "gamme": "OLD", "stock": 2}, {"code": "AX215", "designation": "Remote Black", "gamme": "OLD", "stock": 2}, {"code": "ZM615", "designation": "Phantom I 103 db Matte Black", "gamme": "OLD", "stock": 0}, {"code": "VT815", "designation": "Treepod Black Mat", "gamme": "OLD", "stock": 0}, {"code": "VF620", "designation": "Tree Phantom II Black", "gamme": "OLD", "stock": 0}, {"code": "PP618", "designation": "Cocoon Phantom II Orange", "gamme": "OLD", "stock": 5}, {"code": "PP706", "designation": "Cocoon Phantom II Gris", "gamme": "OLD", "stock": 1}, {"code": "PP928", "designation": "Cocoon Phantom II Bleu", "gamme": "OLD", "stock": 0}, {"code": "BT369", "designation": "Devialet Mania SandStorm", "gamme": "OLD", "stock": 0}, {"code": "AV089", "designation": "Devialet Mania Sunset Pink", "gamme": "OLD", "stock": 0}, {"code": "ML999", "designation": "White Legs", "gamme": "OLD", "stock": 2}, {"code": "NU206", "designation": "Black Legs", "gamme": "OLD", "stock": 1}, {"code": "KP704", "designation": "Devialet Mania Opéra Rouge", "gamme": "MANIA LIMITED", "stock": 1}];
+
+const GAMME_ORDER = ['ULTIMATE I','ULTIMATE II','DEVIALET MANIA','GEMINI II','DIONE','REMOTE','ARCH','SHOPPING BAG / CARES','PHANTOM I LEGACY','PHANTOM II LEGACY','REFURBISHED','PLATINES','OLD','MANIA LIMITED'];
+const MV_KIND_LABELS = { liv:'Livraison', trIn:'Transfert entrant', trOut:'Transfert sortant', cass:'Casse / Perte' };
+const MV_KIND_SIGN = { liv:'+', trIn:'+', trOut:'-', cass:'-' };
+
+const SEED_MK = '2026-05';
+const SEED_SALES = {"KW898": {"d2": 2, "d8": 1}, "LP770": {}, "FD262": {}, "AP973": {}, "YB629": {"d8": 1}, "DF103": {}, "VT811": {}, "AR343": {}, "PV669": {"d2": 2}, "AG463": {}, "AU891": {}, "GX887": {"d2": 1, "d5": 1, "d7": 1, "d8": 2}, "DU873": {"d2": 1}, "FG743": {}, "YU810": {}, "YH937": {"d5": 1}, "JM439": {}, "SP800": {}, "PZ304": {}, "TU702": {}, "JE832": {}, "MG209": {"d10": 1}, "EP400": {}, "XE049": {"d10": 1}, "LY681": {}, "MR296": {}, "LQ464": {}, "LR161": {"d2": 1, "d3": 1}, "EL213": {}, "NH742": {"d7": 1}, "FB412": {}, "LE490": {}, "LH929": {"d6": 1}, "LE231": {}, "ZU309": {}, "AX810": {"d6": 1}, "AX211": {}, "ME810": {}, "TL384": {}, "ZF717": {}, "FM629": {}, "YK617": {"d2": 2}, "HM078": {}, "RS371": {}, "TD679": {"d2": 1}, "BB280": {}, "YV710": {}, "ZM610": {}, "MM615": {}, "MM611": {}, "MM168": {}, "TR671": {}, "HW511": {}, "PA511": {}, "GG874": {}, "HW515": {}, "PA515": {}, "GF260": {}, "ZU863": {}, "DY728": {}, "CJ648": {}, "VN037": {}, "RZ073": {}, "AC011": {}, "KW031": {}, "AH234": {}, "TD487": {}, "EG298": {}, "VT319": {}, "DC006": {}, "EF077": {}, "AX215": {}, "ZM615": {}, "VT815": {}, "VF620": {}, "PP618": {}, "PP706": {}, "PP928": {}, "BT369": {}, "AV089": {}, "ML999": {}, "NU206": {}, "KP704": {}};
+
+const STATE = {
+  password: '221217',
+  current: new Date(),
+  search: '',
+  data: {},          // { mk: { code: { dN: qty } } } - ventes par jour
+  movements: {},     // { mk: { code: { kind: { mvId: {date, qty, note} } } } } - mouvements détaillés
+  stockInit: {},     // { mk: { code: number }} - stock début override
+  order: {},         // { code: number } - ordre custom
+  customProducts: {},// { code: {code, designation, gamme, stock} } - produits ajoutés
+  productEdits: {},  // { code: {designation, gamme} } - modifs sur produits existants
+  deletedProducts: {}, // { code: true }
+  gammeOrder: {},    // { gamme: idx } - ordre custom des gammes (si une nouvelle gamme arrive)
+  fbReady: false,
+  currentMvCode: null,
+  currentMvKind: null,
+  editingProduct: null
+};
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function monthKey(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; }
+function daysInMonth(d){ return new Date(d.getFullYear(), d.getMonth()+1, 0).getDate(); }
+function todayMonthKey(){ return monthKey(new Date()); }
+function todayDay(){ const d = new Date(); return { mk: monthKey(d), day: d.getDate() }; }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]); }
+function prevMonthKey(mk){ const [y,m] = mk.split('-').map(Number); return monthKey(new Date(y, m-2, 1)); }
+function nextMonthKey(mk){ const [y,m] = mk.split('-').map(Number); return monthKey(new Date(y, m, 1)); }
+
+/* ─── apply customizations to PRODUCTS list ─── */
+function refreshProductsList(){
+  // Recalcule PRODUCTS en tenant compte du mois actuellement affiché
+  // Un produit custom ajouté en mois M n'apparaît qu'à partir de M.
+  // Une modification (edit) à partir de M ne change le produit qu'à partir de M.
+  // Une suppression à partir de M fait disparaître le produit à partir de M.
+  // Avant M, le produit reste tel qu'il était.
+  const base = window._basePRODUCTS;
+  const list = [];
+  const currentMk = monthKey(STATE.current || new Date());
+  
+  // Helper : un changement effectif si validFrom absent ou <= currentMk
+  function isActive(validFrom){
+    if(!validFrom) return true; // pas de date = appliquer pour toujours
+    return validFrom <= currentMk;
+  }
+  
+  base.forEach(p => {
+    const del = STATE.deletedProducts[p.code];
+    // del peut être true (legacy) ou {validFrom: 'YYYY-MM'}
+    if(del){
+      if(del === true) return; // suppression totale
+      if(isActive(del.validFrom)) return; // suppression à partir d'un mois
+    }
+    let edited = p;
+    const edit = STATE.productEdits[p.code];
+    if(edit){
+      if(edit.validFrom){
+        // Si on est avant validFrom, ne pas appliquer
+        if(isActive(edit.validFrom)) edited = {...p, ...edit};
+      } else {
+        edited = {...p, ...edit};
+      }
+    }
+    list.push(edited);
+  });
+  
+  Object.values(STATE.customProducts).forEach(p => {
+    // p.validFrom = mois à partir duquel le produit existe
+    if(p.validFrom && p.validFrom > currentMk) return; // pas encore créé pour ce mois
+    const del = STATE.deletedProducts[p.code];
+    if(del){
+      if(del === true) return;
+      if(isActive(del.validFrom)) return;
+    }
+    list.push(p);
+  });
+  
+  PRODUCTS = list;
+}
+
+/* ─── helpers data ─── */
+function getSale(mk, code, day){
+  return (STATE.data[mk] && STATE.data[mk][code] && STATE.data[mk][code]['d'+day]) || 0;
+}
+function sumSales(mk, code){
+  const cd = STATE.data[mk] && STATE.data[mk][code];
+  if(!cd) return 0;
+  let t = 0;
+  Object.keys(cd).forEach(k => { if(k.startsWith('d')) t += (cd[k]||0); });
+  return t;
+}
+function sumMovementsField(mk, code, kind){
+  const m = STATE.movements[mk] && STATE.movements[mk][code] && STATE.movements[mk][code][kind];
+  if(!m) return 0;
+  return Object.values(m).reduce((a,b) => a + (parseInt(b.qty)||0), 0);
+}
+function countMovementsField(mk, code, kind){
+  const m = STATE.movements[mk] && STATE.movements[mk][code] && STATE.movements[mk][code][kind];
+  return m ? Object.keys(m).length : 0;
+}
+function netMovements(mk, code){
+  return sumMovementsField(mk,code,'liv') + sumMovementsField(mk,code,'trIn') 
+       - sumMovementsField(mk,code,'trOut') - sumMovementsField(mk,code,'cass');
+}
+
+const _stockDebutCache = {};
+function stockDebut(mk, code){
+  const k = mk + '|' + code;
+  if(_stockDebutCache[k] !== undefined) return _stockDebutCache[k];
+  let result;
+  if(STATE.stockInit[mk] && STATE.stockInit[mk][code] !== undefined && STATE.stockInit[mk][code] !== null){
+    result = STATE.stockInit[mk][code];
+  } else if(mk === SEED_MK){
+    const p = PRODUCTS.find(x => x.code === code);
+    result = p ? p.stock : 0;
+  } else {
+    const prev = prevMonthKey(mk);
+    result = stockFin(prev, code);
+  }
+  _stockDebutCache[k] = result;
+  return result;
+}
+function stockFin(mk, code){
+  return stockDebut(mk, code) + netMovements(mk, code) - sumSales(mk, code);
+}
+function invalidateCache(){ Object.keys(_stockDebutCache).forEach(k => delete _stockDebutCache[k]); }
+
+// Save base products for restore
+window._basePRODUCTS = PRODUCTS.slice();
+
+/* ─── Firebase ─── */
+function setSync(status, text){
+  document.getElementById('syncDot').className = 'sync-dot ' + (status||'');
+  document.getElementById('syncTxt').textContent = text;
+}
+window.addEventListener('firebase-ready', () => {
+  STATE.fbReady = true;
+  setSync('spin','Sync…');
+  let firstSync = true;
+  window._fb.onSync(async d => {
+    STATE.data = d.data || {};
+    STATE.movements = d.movements || {};
+    STATE.stockInit = d.stockInit || {};
+    STATE.order = d.order || {};
+    STATE.customProducts = d.customProducts || {};
+    STATE.productEdits = d.productEdits || {};
+    STATE.deletedProducts = d.deletedProducts || {};
+    STATE.gammeOrder = d.gammeOrder || {};
+    
+    // Au premier sync : si Firebase est vide pour mai 2026, injecter les SEED_SALES
+    if(firstSync){
+      firstSync = false;
+      const hasData = STATE.data[SEED_MK] && Object.keys(STATE.data[SEED_MK]).length > 0;
+      if(!hasData && typeof SEED_SALES === 'object' && Object.keys(SEED_SALES).length > 0){
+        STATE.data[SEED_MK] = {};
+        for(const [code, days] of Object.entries(SEED_SALES)){
+          STATE.data[SEED_MK][code] = {...days};
+          for(const [dk, qty] of Object.entries(days)){
+            const day = parseInt(dk.slice(1));
+            try { await window._fb.saveSale(SEED_MK, code, day, qty); } catch(e){ console.error(e); }
+          }
+        }
+      }
+    }
+    
+    refreshProductsList();
+    invalidateCache();
+    setSync('ok','En ligne');
+    render();
+  });
+});
+setTimeout(() => { if(!STATE.fbReady){ setSync('err','Hors ligne'); render(); } }, 3500);
+
+async function saveSale(mk, code, day, qty){
+  if(!STATE.data[mk]) STATE.data[mk] = {};
+  if(!STATE.data[mk][code]) STATE.data[mk][code] = {};
+  if(qty > 0) STATE.data[mk][code]['d'+day] = qty;
+  else delete STATE.data[mk][code]['d'+day];
+  invalidateCache();
+  if(STATE.fbReady){
+    setSync('spin','Sync…');
+    try { await window._fb.saveSale(mk, code, day, qty); setSync('ok','En ligne'); }
+    catch(e){ setSync('err','Erreur'); throw e; }
+  }
+}
+
+async function saveMovement(mk, code, kind, mv){
+  if(!STATE.movements[mk]) STATE.movements[mk] = {};
+  if(!STATE.movements[mk][code]) STATE.movements[mk][code] = {};
+  if(!STATE.movements[mk][code][kind]) STATE.movements[mk][code][kind] = {};
+  const mvId = mv.id || ('mv_' + Date.now() + '_' + Math.random().toString(36).slice(2,7));
+  mv.id = mvId;
+  STATE.movements[mk][code][kind][mvId] = mv;
+  invalidateCache();
+  if(STATE.fbReady){
+    setSync('spin','Sync…');
+    try { await window._fb.saveMovement(mk, code, kind, mvId, mv); setSync('ok','En ligne'); }
+    catch(e){ setSync('err','Erreur'); throw e; }
+  }
+  return mvId;
+}
+
+async function deleteMovementById(mk, code, kind, mvId){
+  if(STATE.movements[mk] && STATE.movements[mk][code] && STATE.movements[mk][code][kind]){
+    delete STATE.movements[mk][code][kind][mvId];
+  }
+  invalidateCache();
+  if(STATE.fbReady){
+    setSync('spin','Sync…');
+    try { await window._fb.deleteMovement(mk, code, kind, mvId); setSync('ok','En ligne'); }
+    catch(e){ setSync('err','Erreur'); throw e; }
+  }
+}
+
+async function saveStockInit(mk, code, val){
+  if(!STATE.stockInit[mk]) STATE.stockInit[mk] = {};
+  if(val === null) delete STATE.stockInit[mk][code];
+  else STATE.stockInit[mk][code] = val;
+  invalidateCache();
+  if(STATE.fbReady){
+    setSync('spin','Sync…');
+    try { await window._fb.saveStockInit(mk, code, val); setSync('ok','En ligne'); }
+    catch(e){ setSync('err','Erreur'); throw e; }
+  }
+}
+
+async function saveOrderToFb(){
+  if(STATE.fbReady){
+    setSync('spin','Sync…');
+    try { await window._fb.saveOrder(STATE.order); setSync('ok','En ligne'); }
+    catch(e){ setSync('err','Erreur'); throw e; }
+  }
+}
+async function saveCustomProductToFb(p){
+  STATE.customProducts[p.code] = p;
+  refreshProductsList();
+  if(STATE.fbReady){
+    setSync('spin','Sync…');
+    try { await window._fb.saveCustomProduct(p); setSync('ok','En ligne'); }
+    catch(e){ setSync('err','Erreur'); throw e; }
+  }
+}
+async function saveProductEditToFb(code, edit){
+  STATE.productEdits[code] = edit;
+  refreshProductsList();
+  if(STATE.fbReady){
+    setSync('spin','Sync…');
+    try { await window._fb.saveProductEdit(code, edit); setSync('ok','En ligne'); }
+    catch(e){ setSync('err','Erreur'); throw e; }
+  }
+}
+async function markProductDeleted(code){
+  const mk = monthKey(STATE.current);
+  // Si c'est un produit custom créé pour ce mois (ou un mois futur) : suppression totale
+  // Sinon : on stocke un validFrom pour cacher à partir de ce mois mais conserver l'historique avant
+  const customP = STATE.customProducts[code];
+  const isCustomCreatedThisOrLater = customP && customP.validFrom && customP.validFrom >= mk;
+  
+  if(isCustomCreatedThisOrLater){
+    delete STATE.customProducts[code];
+    refreshProductsList();
+    if(STATE.fbReady){
+      setSync('spin','Sync…');
+      try { await window._fb.deleteCustomProduct(code); setSync('ok','En ligne'); }
+      catch(e){ setSync('err','Erreur'); throw e; }
+    }
+  } else {
+    STATE.deletedProducts[code] = { validFrom: mk };
+    refreshProductsList();
+    if(STATE.fbReady){
+      setSync('spin','Sync…');
+      try { await window._fb.markDeleted(code, { validFrom: mk }); setSync('ok','En ligne'); }
+      catch(e){ setSync('err','Erreur'); throw e; }
+    }
+  }
+}
+
+/* ─── Lock ─── */
+const lockInput = document.getElementById('lockInput');
+function tryUnlock(){
+  if(lockInput.value === STATE.password){
+    document.getElementById('lock').classList.add('hidden');
+    sessionStorage.setItem('inv4_ok','1');
+  } else {
+    document.getElementById('lockErr').textContent = 'Code incorrect';
+    lockInput.value = '';
+    lockInput.style.animation = 'shake .4s';
+    setTimeout(()=>lockInput.style.animation='',400);
+  }
+}
+document.getElementById('lockBtn').addEventListener('click', tryUnlock);
+lockInput.addEventListener('keydown', e => { if(e.key==='Enter') tryUnlock(); });
+if(sessionStorage.getItem('inv4_ok')==='1') document.getElementById('lock').classList.add('hidden');
+else setTimeout(()=>lockInput.focus(), 100);
+
+/* ─── Nav ─── */
+document.getElementById('prevMonth').addEventListener('click', () => {
+  STATE.current = new Date(STATE.current.getFullYear(), STATE.current.getMonth()-1, 1);
+  refreshProductsList();
+  render();
+});
+document.getElementById('nextMonth').addEventListener('click', () => {
+  STATE.current = new Date(STATE.current.getFullYear(), STATE.current.getMonth()+1, 1);
+  refreshProductsList();
+  render();
+});
+document.getElementById('monthLabel').addEventListener('click', () => {
+  const now = new Date();
+  STATE.current = new Date(now.getFullYear(), now.getMonth(), 1);
+  refreshProductsList();
+  render();
+});
+document.getElementById('searchInput').addEventListener('input', e => {
+  STATE.search = e.target.value.toLowerCase().trim();
+  render();
+});
+
+/* ─── Render ─── */
+function stockClass(s){
+  if(s <= 0) return 'zero';
+  if(s <= 1) return 'low';
+  if(s <= 3) return 'warn';
+  return 'ok';
+}
+
+function render(){
+  const d = STATE.current;
+  const mk = monthKey(d);
+  const y = d.getFullYear(), m = d.getMonth()+1;
+  const nDays = daysInMonth(d);
+  refreshProductsList();
+  invalidateCache();
+  
+  document.getElementById('monthLabel').textContent = d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  document.getElementById('monthLabel').classList.toggle('is-today', mk === todayMonthKey());
+  
+  let visible = PRODUCTS.slice();
+  if(STATE.search){
+    visible = visible.filter(p =>
+      p.code.toLowerCase().includes(STATE.search) ||
+      p.designation.toLowerCase().includes(STATE.search)
+    );
+  }
+  // Compute effective gamme order: respect custom STATE.gammeOrder if any, else default GAMME_ORDER
+  function gammeIdx(g){
+    if(STATE.gammeOrder && STATE.gammeOrder[g] !== undefined) return STATE.gammeOrder[g];
+    const def = GAMME_ORDER.indexOf(g);
+    return def === -1 ? 9999 : def;
+  }
+  // Index d'origine = position du produit dans la liste de base
+  const baseOrderIdx = {};
+  window._basePRODUCTS.forEach((p, i) => { baseOrderIdx[p.code] = i; });
+  // Pour les customs, on les met à la suite
+  Object.values(STATE.customProducts).forEach((p, i) => {
+    if(baseOrderIdx[p.code] === undefined) baseOrderIdx[p.code] = 10000 + i;
+  });
+  
+  // Sort: gamme d'abord, puis ordre custom (drag), puis ordre d'origine (PAS alphabétique)
+  visible.sort((a,b) => {
+    const ga = gammeIdx(a.gamme), gb = gammeIdx(b.gamme);
+    if(ga !== gb) return ga - gb;
+    if(a.gamme !== b.gamme) return a.gamme.localeCompare(b.gamme);
+    const oa = STATE.order[a.code], ob = STATE.order[b.code];
+    if(oa !== undefined && ob !== undefined) return oa - ob;
+    if(oa !== undefined) return -1;
+    if(ob !== undefined) return 1;
+    // Fallback: ordre dans la liste d'origine (l'ordre que tu m'as donné)
+    return (baseOrderIdx[a.code]||0) - (baseOrderIdx[b.code]||0);
+  });
+  
+  let html = '<thead><tr>';
+  html += '<th class="col-drag"></th>';
+  html += '<th class="col-code with-drag">Code</th>';
+  html += '<th class="col-name with-drag">Désignation</th>';
+  html += '<th class="col-stockin"><span class="col-icon">📦</span>Stock<br>début</th>';
+  for(let day=1; day<=nDays; day++){
+    html += `<th class="day-cell">${pad(day)}</th>`;
+  }
+  html += '<th class="col-mv liv"><span class="col-icon">＋</span>Livr.</th>';
+  html += '<th class="col-mv tr-in"><span class="col-icon">↘</span>Tr.<br>entrant</th>';
+  html += '<th class="col-mv tr-out"><span class="col-icon">↗</span>Tr.<br>sortant</th>';
+  html += '<th class="col-mv cass"><span class="col-icon">×</span>Casse</th>';
+  html += '<th class="col-stock"><span class="col-icon">●</span>Stock<br>actuel</th>';
+  html += '<th class="col-total">Total<br>ventes</th>';
+  html += '<th class="col-actions">⋯</th>';
+  html += '</tr></thead><tbody>';
+  
+  let lastGamme = null;
+  const dailyTotals = new Array(nDays+1).fill(0);
+  let grandSales = 0, grandLiv = 0, grandTrIn = 0, grandTrOut = 0, grandCass = 0;
+  
+  visible.forEach(p => {
+    if(p.gamme !== lastGamme){
+      html += `<tr class="gamme-row" data-gamme="${escapeHtml(p.gamme)}"><td colspan="${8+nDays+1}">— ${escapeHtml(p.gamme)}</td></tr>`;
+      lastGamme = p.gamme;
+    }
+    const sDebut = stockDebut(mk, p.code);
+    const isOverride = STATE.stockInit[mk] && STATE.stockInit[mk][p.code] !== undefined;
+    const liv = sumMovementsField(mk, p.code, 'liv');
+    const trIn = sumMovementsField(mk, p.code, 'trIn');
+    const trOut = sumMovementsField(mk, p.code, 'trOut');
+    const cass = sumMovementsField(mk, p.code, 'cass');
+    const nLiv = countMovementsField(mk, p.code, 'liv');
+    const nTrIn = countMovementsField(mk, p.code, 'trIn');
+    const nTrOut = countMovementsField(mk, p.code, 'trOut');
+    const nCass = countMovementsField(mk, p.code, 'cass');
+    
+    let totalSales = 0;
+    let dayCells = '';
+    for(let day=1; day<=nDays; day++){
+      const v = getSale(mk, p.code, day);
+      totalSales += v;
+      dailyTotals[day] += v;
+      const cls = v > 0 ? 'has-value' : 'zero';
+      dayCells += `<td class="day-cell">
+        <input type="number" inputmode="numeric" min="0" data-code="${p.code}" data-day="${day}" value="${v||''}" placeholder="·" class="${cls}">
+      </td>`;
+    }
+    grandSales += totalSales; grandLiv += liv; grandTrIn += trIn; grandTrOut += trOut; grandCass += cass;
+    
+    const sActuel = sDebut + liv + trIn - trOut - cass - totalSales;
+    const sc = stockClass(sActuel);
+    
+    function mvBtnHtml(kind, val, count){
+      const has = val > 0;
+      return `<button class="mv-btn ${has?'has':''}" data-mv-code="${p.code}" data-mv-kind="${kind}">${val||'·'}${count>1?`<span class="mv-count">×${count}</span>`:''}</button>`;
+    }
+    
+    html += `<tr data-code="${p.code}">
+      <td class="col-drag"><div class="drag-handle" draggable="true" data-drag-code="${p.code}" title="Glisser pour réorganiser">≡</div></td>
+      <td class="col-code with-drag" draggable="true" data-drag-code="${p.code}">${p.code}</td>
+      <td class="col-name with-drag" draggable="true" data-drag-code="${p.code}" title="${escapeHtml(p.designation)} — Glisser pour déplacer la ligne">${escapeHtml(p.designation)}<span class="m-code">${p.code}</span></td>
+      <td class="col-stockin"><input type="text" inputmode="numeric" pattern="[0-9]*" data-code="${p.code}" data-stockin="1" value="${sDebut}" class="${isOverride?'':'computed'}" title="${isOverride?'Saisi manuellement':'Reporté du mois précédent'}"></td>
+      ${dayCells}
+      <td class="col-mv liv">${mvBtnHtml('liv', liv, nLiv)}</td>
+      <td class="col-mv tr-in">${mvBtnHtml('trIn', trIn, nTrIn)}</td>
+      <td class="col-mv tr-out">${mvBtnHtml('trOut', trOut, nTrOut)}</td>
+      <td class="col-mv cass">${mvBtnHtml('cass', cass, nCass)}</td>
+      <td class="col-stock ${sc}" data-stock-code="${p.code}">${sActuel}</td>
+      <td class="col-total">${totalSales||'·'}</td>
+      <td class="col-actions">
+        <div class="row-actions">
+          <button class="row-act edit" data-edit-code="${p.code}" title="Modifier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+          <button class="row-act del" data-del-code="${p.code}" title="Supprimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14H7L5 6"/></svg></button>
+        </div>
+      </td>
+    </tr>`;
+  });
+  
+  // Footer
+  html += '</tbody><tfoot><tr>';
+  html += '<td class="col-drag"></td>';
+  html += '<td class="col-code with-drag"></td>';
+  html += '<td class="col-name with-drag">Total / jour</td>';
+  html += '<td class="col-stockin"></td>';
+  for(let day=1; day<=nDays; day++){
+    html += `<td class="day-cell">${dailyTotals[day]||'·'}</td>`;
+  }
+  html += `<td class="col-mv liv">${grandLiv||'·'}</td>`;
+  html += `<td class="col-mv tr-in">${grandTrIn||'·'}</td>`;
+  html += `<td class="col-mv tr-out">${grandTrOut||'·'}</td>`;
+  html += `<td class="col-mv cass">${grandCass||'·'}</td>`;
+  html += '<td class="col-stock"></td>';
+  html += `<td class="col-total">${grandSales||'·'}</td>`;
+  html += '<td class="col-actions"></td>';
+  html += '</tr></tfoot>';
+  
+  document.getElementById('sheetTbl').innerHTML = html;
+  attachHandlers();
+}
+
+function attachHandlers(){
+  // sales (day cells)
+  document.querySelectorAll('.day-cell input[data-day]').forEach(input => {
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('input', () => {
+      input.classList.remove('zero');
+      input.classList.toggle('has-value', !!input.value && input.value !== '0');
+    });
+    input.addEventListener('blur', () => commitSale(input));
+    input.addEventListener('keydown', e => handleKeyNav(e, input));
+  });
+  
+  // stock init
+  document.querySelectorAll('input[data-stockin]').forEach(input => {
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('blur', () => commitStockInit(input));
+    input.addEventListener('keydown', e => {
+      if(e.key === 'Enter'){ e.preventDefault(); input.blur(); }
+    });
+  });
+  
+  // Movement buttons → open popup
+  document.querySelectorAll('.mv-btn').forEach(btn => {
+    btn.addEventListener('click', () => openMvModal(btn.dataset.mvCode, btn.dataset.mvKind));
+  });
+  
+  // Edit / Delete row — délégation pour être robuste (les SVG enfants ne cassent pas le click)
+  const tbl = document.getElementById('sheetTbl');
+  if(!tbl._actionsBound){
+    tbl._actionsBound = true;
+    tbl.addEventListener('click', e => {
+      const editBtn = e.target.closest('[data-edit-code]');
+      if(editBtn){ e.preventDefault(); e.stopPropagation(); openProductModal(editBtn.dataset.editCode); return; }
+      const delBtn = e.target.closest('[data-del-code]');
+      if(delBtn){ e.preventDefault(); e.stopPropagation(); deleteProductPrompt(delBtn.dataset.delCode); return; }
+    });
+  }
+  
+  // Drag & drop reorder
+  attachDragHandlers();
+  
+  // Stock cell selection (single click highlights + copyable)
+  attachStockSelection();
+  
+  // Active row highlight
+  document.querySelectorAll('tbody input').forEach(input => {
+    input.addEventListener('focus', () => {
+      document.querySelectorAll('tr.active-row').forEach(r => r.classList.remove('active-row'));
+      const tr = input.closest('tr');
+      if(tr && !tr.classList.contains('gamme-row')) tr.classList.add('active-row');
+    });
+  });
+}
+
+function handleKeyNav(e, input){
+  const day = parseInt(input.dataset.day);
+  if(e.key === 'Enter'){
+    e.preventDefault();
+    input.blur();
+    const rows = Array.from(document.querySelectorAll('tbody tr:not(.gamme-row)'));
+    const idx = rows.indexOf(input.closest('tr'));
+    if(idx >= 0 && idx < rows.length-1){
+      const next = rows[idx+1].querySelector(`input[data-day="${day}"]`);
+      if(next) next.focus();
+    }
+  }
+  if(e.key === 'ArrowRight' && (input.selectionStart === input.value.length || !input.value)){
+    e.preventDefault();
+    const next = input.closest('tr').querySelector(`input[data-day="${day+1}"]`);
+    if(next) next.focus();
+  }
+  if(e.key === 'ArrowLeft' && (input.selectionStart === 0 || !input.value)){
+    e.preventDefault();
+    const prev = input.closest('tr').querySelector(`input[data-day="${day-1}"]`);
+    if(prev) prev.focus();
+  }
+  if(e.key === 'ArrowUp'){
+    e.preventDefault();
+    const rows = Array.from(document.querySelectorAll('tbody tr:not(.gamme-row)'));
+    const idx = rows.indexOf(input.closest('tr'));
+    if(idx > 0){ const up = rows[idx-1].querySelector(`input[data-day="${day}"]`); if(up) up.focus(); }
+  }
+  if(e.key === 'ArrowDown'){
+    e.preventDefault();
+    const rows = Array.from(document.querySelectorAll('tbody tr:not(.gamme-row)'));
+    const idx = rows.indexOf(input.closest('tr'));
+    if(idx >= 0 && idx < rows.length-1){ const dn = rows[idx+1].querySelector(`input[data-day="${day}"]`); if(dn) dn.focus(); }
+  }
+}
+
+function flashCell(td){
+  if(!td) return;
+  // Crée un overlay vert positionné par-dessus la cellule, dans body (z-index très haut)
+  const rect = td.getBoundingClientRect();
+  const overlay = document.createElement('div');
+  overlay.style.cssText = `
+    position:fixed;
+    top:${rect.top}px;
+    left:${rect.left}px;
+    width:${rect.width}px;
+    height:${rect.height}px;
+    background:rgba(154,115,64,.5);
+    border:2px solid var(--accent);
+    box-sizing:border-box;
+    pointer-events:none;
+    z-index:9999;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#fff;
+    font-family:var(--mono);
+    font-size:16px;
+    font-weight:900;
+    transition:opacity 2.4s ease;
+    opacity:1;
+  `;
+  overlay.textContent = '✓';
+  document.body.appendChild(overlay);
+  // Fade out
+  setTimeout(() => { overlay.style.opacity = '0'; }, 600);
+  setTimeout(() => { overlay.remove(); }, 3000);
+}
+function bumpStock(row){
+  const cell = row && row.querySelector('.col-stock');
+  if(!cell) return;
+  cell.classList.remove('bump');
+  void cell.offsetWidth;
+  cell.classList.add('bump');
+  setTimeout(() => cell.classList.remove('bump'), 2100);
+}
+
+async function commitSale(input){
+  const code = input.dataset.code;
+  const day = parseInt(input.dataset.day);
+  const qty = Math.max(0, parseInt(input.value) || 0);
+  input.value = qty > 0 ? qty : '';
+  input.classList.toggle('has-value', qty > 0);
+  input.classList.toggle('zero', qty === 0);
+  const mk = monthKey(STATE.current);
+  const td = input.closest('td');
+  const row = input.closest('tr');
+  // Animation TOUJOURS, même si la valeur n'a pas changé (visual feedback que la touche a été reçue)
+  flashCell(td);
+  try {
+    await saveSale(mk, code, day, qty);
+    updateRow(row, mk, code);
+    updateFooter();
+    bumpStock(row);
+  } catch(e){ showToast('Erreur', 'err'); }
+}
+
+async function commitStockInit(input){
+  const code = input.dataset.code;
+  const raw = input.value.trim();
+  const mk = monthKey(STATE.current);
+  const td = input.closest('td');
+  const row = input.closest('tr');
+  if(raw === ''){
+    await saveStockInit(mk, code, null);
+    render();
+    return;
+  }
+  const val = parseInt(raw);
+  if(isNaN(val)){ render(); return; }
+  try {
+    await saveStockInit(mk, code, val);
+    input.classList.remove('computed');
+    updateRow(row, mk, code);
+    flashCell(td);
+    bumpStock(row);
+    showToast('Stock début mis à jour');
+  } catch(e){ showToast('Erreur','err'); }
+}
+
+function updateRow(row, mk, code){
+  const sDebut = stockDebut(mk, code);
+  const liv = sumMovementsField(mk,code,'liv');
+  const trIn = sumMovementsField(mk,code,'trIn');
+  const trOut = sumMovementsField(mk,code,'trOut');
+  const cass = sumMovementsField(mk,code,'cass');
+  const totalSales = sumSales(mk, code);
+  const sActuel = sDebut + liv + trIn - trOut - cass - totalSales;
+  
+  const stockCell = row.querySelector('.col-stock');
+  stockCell.textContent = sActuel;
+  stockCell.className = 'col-stock ' + stockClass(sActuel);
+  stockCell.dataset.stockCode = code;
+  
+  const totalCell = row.querySelector('.col-total');
+  totalCell.textContent = totalSales || '·';
+  
+  // refresh mv buttons
+  row.querySelectorAll('.mv-btn').forEach(btn => {
+    const kind = btn.dataset.mvKind;
+    const v = sumMovementsField(mk, code, kind);
+    const n = countMovementsField(mk, code, kind);
+    btn.classList.toggle('has', v > 0);
+    btn.innerHTML = (v||'·') + (n>1 ? `<span class="mv-count">×${n}</span>` : '');
+  });
+}
+
+function updateFooter(){
+  const mk = monthKey(STATE.current);
+  const nDays = daysInMonth(STATE.current);
+  const tfoot = document.querySelector('tfoot tr');
+  const dailyCells = tfoot.querySelectorAll('.day-cell');
+  let grandSales = 0, grandLiv = 0, grandTrIn = 0, grandTrOut = 0, grandCass = 0;
+  
+  for(let d=1; d<=nDays; d++){
+    let dt = 0;
+    PRODUCTS.forEach(p => { dt += getSale(mk, p.code, d); });
+    if(dailyCells[d-1]) dailyCells[d-1].textContent = dt || '·';
+    grandSales += dt;
+  }
+  PRODUCTS.forEach(p => {
+    grandLiv += sumMovementsField(mk,p.code,'liv');
+    grandTrIn += sumMovementsField(mk,p.code,'trIn');
+    grandTrOut += sumMovementsField(mk,p.code,'trOut');
+    grandCass += sumMovementsField(mk,p.code,'cass');
+  });
+  
+  const mvCells = tfoot.querySelectorAll('.col-mv');
+  if(mvCells[0]) mvCells[0].textContent = grandLiv || '·';
+  if(mvCells[1]) mvCells[1].textContent = grandTrIn || '·';
+  if(mvCells[2]) mvCells[2].textContent = grandTrOut || '·';
+  if(mvCells[3]) mvCells[3].textContent = grandCass || '·';
+  
+  tfoot.querySelector('.col-total').textContent = grandSales || '·';
+}
+
+function showToast(msg, type='ok'){
+  const t = document.getElementById('toast');
+  // toast structure: svg + span#toastTxt
+  let txt = t.querySelector('#toastTxt');
+  if(!txt){ t.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span id="toastTxt"></span>'; txt = t.querySelector('#toastTxt'); }
+  txt.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(()=>t.classList.remove('show'), 4500);
+}
+
+/* ─── MOVEMENT POPUP ─── */
+function openMvModal(code, kind){
+  STATE.currentMvCode = code;
+  STATE.currentMvKind = kind;
+  const p = PRODUCTS.find(x => x.code === code);
+  const mk = monthKey(STATE.current);
+  const monthLbl = STATE.current.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  
+  document.getElementById('mvModalTitle').textContent = `${MV_KIND_LABELS[kind]} — ${p?p.designation:code}`;
+  document.getElementById('mvModalSub').innerHTML = `<b>${code}</b> · ${monthLbl} · Stock début : <b>${stockDebut(mk, code)}</b>`;
+  
+  // default date = today (if current month) else 1st of month
+  const today = new Date();
+  const todayStr = today.toISOString().slice(0,10);
+  const defaultDate = (todayMonthKey() === mk) ? todayStr : `${mk}-01`;
+  document.getElementById('mvDate').value = defaultDate;
+  document.getElementById('mvQty').value = '';
+  document.getElementById('mvNote').value = '';
+  
+  renderMvList();
+  document.getElementById('modalMv').classList.add('open');
+  setTimeout(()=>document.getElementById('mvQty').focus(), 100);
+}
+
+function renderMvList(){
+  const code = STATE.currentMvCode;
+  const kind = STATE.currentMvKind;
+  const mk = monthKey(STATE.current);
+  const movs = (STATE.movements[mk] && STATE.movements[mk][code] && STATE.movements[mk][code][kind]) || {};
+  const arr = Object.values(movs).sort((a,b) => (a.date||'').localeCompare(b.date||''));
+  
+  const list = document.getElementById('mvList');
+  if(arr.length === 0){
+    list.innerHTML = '<div class="mv-empty">Aucun mouvement pour ce mois.<br>Ajoute le premier ci-dessous.</div>';
+  } else {
+    const sign = MV_KIND_SIGN[kind];
+    list.innerHTML = arr.map(mv => {
+      const q = parseInt(mv.qty) || 0;
+      const d = mv.date ? mv.date.slice(8,10)+'/'+mv.date.slice(5,7) : '—';
+      const qCls = sign === '+' ? 'pos' : 'neg';
+      const displayQty = (sign === '+' ? '+' : '−') + Math.abs(q);
+      return `<div class="mv-item" data-mvid="${mv.id}">
+        <span class="mv-date-pill">${d}</span>
+        <span class="mv-note">${escapeHtml(mv.note || '—')}</span>
+        <span class="mv-q ${qCls}">${displayQty}</span>
+        <button class="mv-del-btn" data-del-mvid="${mv.id}" title="Supprimer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14H7L5 6"/></svg>
+        </button>
+      </div>`;
+    }).join('');
+  }
+  
+  // Attacher la délégation une seule fois
+  if(!list._delegated){
+    list._delegated = true;
+    list.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-del-mvid]');
+      if(!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const mvId = btn.dataset.delMvid;
+      const curCode = STATE.currentMvCode;
+      const curKind = STATE.currentMvKind;
+      const curMk = monthKey(STATE.current);
+      if(!window.confirm('Supprimer ce mouvement ?')) return;
+      try {
+        await deleteMovementById(curMk, curCode, curKind, mvId);
+        renderMvList();
+        updateMvSummary();
+        refreshRowDisplay(curCode);
+      } catch(err){
+        console.error('Suppression mouvement échouée:', err);
+        showToast('Erreur suppression','err');
+      }
+    });
+  }
+  
+  updateMvSummary();
+}
+
+function updateMvSummary(){
+  const code = STATE.currentMvCode;
+  const kind = STATE.currentMvKind;
+  const mk = monthKey(STATE.current);
+  const total = sumMovementsField(mk, code, kind);
+  const sign = MV_KIND_SIGN[kind];
+  const el = document.getElementById('mvSummary');
+  el.textContent = (sign === '+' ? '+' : '−') + Math.abs(total);
+  el.className = 'val ' + (sign === '+' ? 'pos' : 'neg');
+}
+
+function refreshRowDisplay(code){
+  const row = document.querySelector(`tr[data-code="${code}"]`);
+  if(row) updateRow(row, monthKey(STATE.current), code);
+  updateFooter();
+}
+
+async function addMovementAndClose(){
+  const code = STATE.currentMvCode;
+  const kind = STATE.currentMvKind;
+  const mk = monthKey(STATE.current);
+  const qtyRaw = document.getElementById('mvQty').value;
+  const date = document.getElementById('mvDate').value;
+  const note = document.getElementById('mvNote').value.trim();
+  
+  const qty = parseInt(qtyRaw);
+  if(isNaN(qty) || qty <= 0){ showToast('Quantité invalide', 'err'); return; }
+  if(!date){ showToast('Date manquante', 'err'); return; }
+  if(!date.startsWith(mk)){ showToast('La date doit être dans le mois affiché', 'err'); return; }
+  
+  try {
+    await saveMovement(mk, code, kind, { qty, date, note, ts: Date.now() });
+    document.getElementById('mvQty').value = '';
+    document.getElementById('mvNote').value = '';
+    refreshRowDisplay(code);
+    document.getElementById('modalMv').classList.remove('open');
+    // Flash visuel sur la cellule du mouvement concerné + bump stock
+    const row = document.querySelector(`tr[data-code="${code}"]`);
+    if(row){
+      const kindToClass = { liv:'.col-mv.liv', trIn:'.col-mv.tr-in', trOut:'.col-mv.tr-out', cass:'.col-mv.cass' };
+      const cell = row.querySelector(kindToClass[kind] || '');
+      flashCell(cell);
+      bumpStock(row);
+    }
+    showToast('Mouvement ajouté');
+  } catch(e){ showToast('Erreur', 'err'); }
+}
+document.getElementById('mvAdd').addEventListener('click', addMovementAndClose);
+
+// Entrée dans n'importe quel champ de la popup mouvement = valider et fermer
+['mvDate','mvQty','mvNote'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => {
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      addMovementAndClose();
+    }
+  });
+});
+
+/* ─── PRODUCT MODAL ─── */
+function allGammes(){
+  // Toutes les gammes : celles par défaut + celles trouvées dans les produits (au cas où il y en aurait de nouvelles)
+  const set = new Set(GAMME_ORDER);
+  PRODUCTS.forEach(p => { if(p.gamme) set.add(p.gamme); });
+  Object.keys(STATE.gammeOrder || {}).forEach(g => set.add(g));
+  // Trier selon gammeOrder s'il existe, sinon GAMME_ORDER
+  return Array.from(set).sort((a,b) => {
+    const ia = STATE.gammeOrder[a] !== undefined ? STATE.gammeOrder[a] : (GAMME_ORDER.indexOf(a) === -1 ? 9999 : GAMME_ORDER.indexOf(a));
+    const ib = STATE.gammeOrder[b] !== undefined ? STATE.gammeOrder[b] : (GAMME_ORDER.indexOf(b) === -1 ? 9999 : GAMME_ORDER.indexOf(b));
+    if(ia !== ib) return ia - ib;
+    return a.localeCompare(b);
+  });
+}
+
+function fillGammeSelect(selectedGamme){
+  const sel = document.getElementById('pGamme');
+  const list = allGammes();
+  if(selectedGamme && !list.includes(selectedGamme)) list.push(selectedGamme);
+  sel.innerHTML = list.map(g => `<option value="${g}" ${g===selectedGamme?'selected':''}>${g}</option>`).join('');
+}
+
+function openProductModal(code){
+  STATE.editingProduct = code;
+  const isEdit = !!code;
+  document.getElementById('pModalTitle').textContent = isEdit ? 'Modifier produit' : 'Nouveau produit';
+  document.getElementById('pModalSub').textContent = isEdit ? 'Mets à jour les infos de la référence' : 'Ajoute une référence à l\'inventaire';
+  document.getElementById('pDelete').style.display = isEdit ? '' : 'none';
+  document.getElementById('pNewGammeField').style.display = 'none';
+  document.getElementById('pNewGammeName').value = '';
+  
+  if(isEdit){
+    const p = PRODUCTS.find(x => x.code === code);
+    document.getElementById('pCode').value = p.code;
+    document.getElementById('pCode').disabled = false;
+    document.getElementById('pName').value = p.designation;
+    fillGammeSelect(p.gamme);
+    const mk = monthKey(STATE.current);
+    document.getElementById('pStock').value = stockDebut(mk, code);
+  } else {
+    document.getElementById('pCode').value = '';
+    document.getElementById('pCode').disabled = false;
+    document.getElementById('pName').value = '';
+    document.getElementById('pStock').value = '';
+    fillGammeSelect();
+  }
+  document.getElementById('modalProduct').classList.add('open');
+  setTimeout(()=>{ const el = isEdit ? document.getElementById('pName') : document.getElementById('pCode'); el.focus(); }, 100);
+}
+
+document.getElementById('btnAddProduct').addEventListener('click', () => openProductModal(null));
+
+document.getElementById('pNewGamme').addEventListener('click', () => {
+  const field = document.getElementById('pNewGammeField');
+  const visible = field.style.display !== 'none';
+  field.style.display = visible ? 'none' : '';
+  if(!visible){
+    document.getElementById('pNewGammeName').value = '';
+    setTimeout(() => document.getElementById('pNewGammeName').focus(), 50);
+  }
+});
+
+document.getElementById('pSave').addEventListener('click', async () => {
+  const code = document.getElementById('pCode').value.trim().toUpperCase();
+  const designation = document.getElementById('pName').value.trim();
+  let gamme = document.getElementById('pGamme').value;
+  const newGammeField = document.getElementById('pNewGammeField');
+  if(newGammeField.style.display !== 'none'){
+    const newG = document.getElementById('pNewGammeName').value.trim().toUpperCase();
+    if(newG){
+      gamme = newG;
+      // Si nouvelle gamme, l'ajouter à gammeOrder en fin
+      if(!allGammes().includes(newG)){
+        const maxIdx = Math.max(0, ...Object.values(STATE.gammeOrder || {}), ...GAMME_ORDER.map((g,i)=>i));
+        STATE.gammeOrder[newG] = maxIdx + 1;
+        if(STATE.fbReady){
+          try { await window._fb.saveGammeOrder(STATE.gammeOrder); } catch(e){}
+        }
+      }
+    }
+  }
+  const stockRaw = document.getElementById('pStock').value.trim();
+  const stock = stockRaw === '' ? 0 : parseInt(stockRaw);
+  
+  if(!code){ showToast('Code requis', 'err'); return; }
+  if(!designation){ showToast('Désignation requise', 'err'); return; }
+  if(!gamme){ showToast('Gamme requise', 'err'); return; }
+  if(isNaN(stock) || stock < 0){ showToast('Stock invalide', 'err'); return; }
+  
+  const mk = monthKey(STATE.current);
+  
+  if(STATE.editingProduct){
+    const oldCode = STATE.editingProduct;
+    const codeChanged = code !== oldCode;
+    
+    // Vérifier que le nouveau code n'est pas déjà pris (s'il a changé)
+    if(codeChanged && PRODUCTS.find(p => p.code === code)){
+      showToast('Ce code existe déjà', 'err'); return;
+    }
+    
+    if(codeChanged){
+      // Migrer toutes les données associées : ventes, mouvements, stockInit, order, edits
+      // pour tous les mois.
+      // 1. Identifier si c'est un produit de base ou un custom
+      const isCustomOld = !!STATE.customProducts[oldCode];
+      const baseProduct = window._basePRODUCTS.find(p => p.code === oldCode);
+      
+      // 2. Migrer dans STATE local + Firebase
+      Object.keys(STATE.data).forEach(mk => {
+        if(STATE.data[mk] && STATE.data[mk][oldCode]){
+          STATE.data[mk][code] = STATE.data[mk][oldCode];
+          if(STATE.fbReady){
+            Object.keys(STATE.data[mk][code]).forEach(async d => {
+              if(d.startsWith('d')){
+                const day = parseInt(d.slice(1));
+                await window._fb.saveSale(mk, code, day, STATE.data[mk][code][d]);
+                await window._fb.saveSale(mk, oldCode, day, 0);
+              }
+            });
+          }
+          delete STATE.data[mk][oldCode];
+        }
+      });
+      Object.keys(STATE.movements).forEach(mk => {
+        if(STATE.movements[mk] && STATE.movements[mk][oldCode]){
+          STATE.movements[mk][code] = STATE.movements[mk][oldCode];
+          if(STATE.fbReady){
+            Object.keys(STATE.movements[mk][code]).forEach(kind => {
+              Object.entries(STATE.movements[mk][code][kind]).forEach(async ([mvId, mv]) => {
+                await window._fb.saveMovement(mk, code, kind, mvId, mv);
+                await window._fb.deleteMovement(mk, oldCode, kind, mvId);
+              });
+            });
+          }
+          delete STATE.movements[mk][oldCode];
+        }
+      });
+      Object.keys(STATE.stockInit).forEach(async mk => {
+        if(STATE.stockInit[mk] && STATE.stockInit[mk][oldCode] !== undefined){
+          STATE.stockInit[mk][code] = STATE.stockInit[mk][oldCode];
+          if(STATE.fbReady){
+            await window._fb.saveStockInit(mk, code, STATE.stockInit[mk][code]);
+            await window._fb.saveStockInit(mk, oldCode, null);
+          }
+          delete STATE.stockInit[mk][oldCode];
+        }
+      });
+      // Migrer l'ordre
+      if(STATE.order[oldCode] !== undefined){
+        STATE.order[code] = STATE.order[oldCode];
+        delete STATE.order[oldCode];
+        if(STATE.fbReady) await window._fb.saveOrder(STATE.order);
+      }
+      
+      // Pour les produits de base : marquer l'ancien comme supprimé et créer un custom avec le nouveau code
+      if(!isCustomOld && baseProduct){
+        await markProductDeleted(oldCode);
+        const newP = { code, designation, gamme, stock: baseProduct.stock };
+        await saveCustomProductToFb(newP);
+      } else if(isCustomOld){
+        // Supprimer l'ancien custom, en créer un nouveau
+        const oldP = STATE.customProducts[oldCode];
+        delete STATE.customProducts[oldCode];
+        if(STATE.fbReady) await window._fb.deleteCustomProduct(oldCode);
+        const newP = { code, designation, gamme, stock: oldP.stock || 0 };
+        await saveCustomProductToFb(newP);
+      }
+    } else {
+      // Code inchangé : mise à jour à partir du mois en cours uniquement
+      const isCustom = !!STATE.customProducts[oldCode];
+      if(isCustom){
+        const p = {...STATE.customProducts[oldCode], designation, gamme};
+        // Conserver validFrom du custom (le mois de création reste celui d'origine)
+        await saveCustomProductToFb(p);
+      } else {
+        // Pour un produit de base, on stocke l'édit avec un validFrom = mk
+        await saveProductEditToFb(oldCode, {designation, gamme, validFrom: mk});
+      }
+    }
+    
+    // Stock début du mois en cours
+    if(stockRaw !== '' && parseInt(stockRaw) !== stockDebut(mk, code)){
+      await saveStockInit(mk, code, stock);
+    }
+    showToast(codeChanged ? 'Produit modifié (code changé)' : 'Produit modifié');
+  } else {
+    // New product
+    if(PRODUCTS.find(p => p.code === code)){
+      showToast('Ce code existe déjà', 'err'); return;
+    }
+    const p = { code, designation, gamme, stock, validFrom: mk };
+    await saveCustomProductToFb(p);
+    // Set initial stock for current month
+    if(stock > 0) await saveStockInit(mk, code, stock);
+    showToast('Produit ajouté');
+  }
+  
+  document.getElementById('modalProduct').classList.remove('open');
+  refreshProductsList();
+  render();
+});
+
+document.getElementById('pDelete').addEventListener('click', async () => {
+  const code = STATE.editingProduct;
+  if(!code) return;
+  if(!confirm('Supprimer ce produit ? L\'historique de ses ventes reste conservé mais il n\'apparaîtra plus dans la liste.')) return;
+  await markProductDeleted(code);
+  showToast('Produit supprimé');
+  document.getElementById('modalProduct').classList.remove('open');
+  render();
+});
+
+async function deleteProductPrompt(code){
+  const p = PRODUCTS.find(x => x.code === code);
+  if(!p){ console.warn('Produit introuvable:', code); showToast('Produit introuvable','err'); return; }
+  const ok = window.confirm(`Supprimer "${p.designation}" (${code}) ?`);
+  if(!ok) return;
+  try {
+    await markProductDeleted(code);
+    showToast('Produit supprimé');
+    render();
+  } catch(e){
+    console.error('Erreur suppression:', e);
+    showToast('Erreur suppression','err');
+  }
+}
+
+/* ─── DRAG & DROP (event delegation, marche pour toutes les lignes) ─── */
+let dragSrcCode = null;
+let dragInited = false;
+function attachDragHandlers(){
+  if(dragInited) return;
+  dragInited = true;
+  
+  const tbl = document.getElementById('sheetTbl');
+  
+  tbl.addEventListener('dragstart', e => {
+    const draggable = e.target.closest('[data-drag-code]');
+    if(!draggable) return;
+    dragSrcCode = draggable.dataset.dragCode;
+    const tr = draggable.closest('tr');
+    if(tr) tr.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', dragSrcCode);
+  });
+  
+  tbl.addEventListener('dragend', () => {
+    document.querySelectorAll('tr.dragging').forEach(r => r.classList.remove('dragging'));
+    document.querySelectorAll('tr.drag-over-above,tr.drag-over-below').forEach(r => {
+      r.classList.remove('drag-over-above'); r.classList.remove('drag-over-below');
+    });
+    dragSrcCode = null;
+  });
+  
+  tbl.addEventListener('dragover', e => {
+    // Accepter dragover sur les lignes produits ET les bandeaux gamme
+    const row = e.target.closest('tr[data-code], tr.gamme-row');
+    if(!row || !dragSrcCode) return;
+    if(row.dataset && row.dataset.code === dragSrcCode) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    const rect = row.getBoundingClientRect();
+    const above = (e.clientY - rect.top) < rect.height/2;
+    document.querySelectorAll('tr.drag-over-above,tr.drag-over-below').forEach(r => {
+      r.classList.remove('drag-over-above'); r.classList.remove('drag-over-below');
+    });
+    row.classList.add(above ? 'drag-over-above' : 'drag-over-below');
+  });
+  
+  tbl.addEventListener('drop', async e => {
+    const row = e.target.closest('tr[data-code], tr.gamme-row');
+    if(!row || !dragSrcCode) return;
+    if(row.dataset && row.dataset.code === dragSrcCode) return;
+    e.preventDefault();
+    const rect = row.getBoundingClientRect();
+    const above = (e.clientY - rect.top) < rect.height/2;
+    
+    // Construire un mapping rangé en parcourant les lignes affichées (gamme + produits)
+    // pour déterminer:
+    //  - position d'insertion dans la liste de produits
+    //  - gamme cible (= gamme du dernier bandeau gamme rencontré avant la position d'insertion)
+    const allRows = Array.from(document.querySelectorAll('tbody tr'));
+    const insertRow = row;
+    let insertIndex = allRows.indexOf(insertRow);
+    if(!above) insertIndex += 1;
+    
+    // Déterminer la gamme cible : remonter pour trouver le dernier .gamme-row avant insertIndex
+    let targetGamme = null;
+    for(let i = insertIndex - 1; i >= 0; i--){
+      if(allRows[i].classList.contains('gamme-row')){
+        targetGamme = allRows[i].dataset.gamme;
+        break;
+      }
+    }
+    // Si pas de bandeau au-dessus (insertion tout en haut), utiliser la gamme de la première ligne produit
+    if(!targetGamme){
+      for(let i = insertIndex; i < allRows.length; i++){
+        if(allRows[i].classList.contains('gamme-row')){
+          targetGamme = allRows[i].dataset.gamme;
+          break;
+        }
+        if(allRows[i].dataset && allRows[i].dataset.code){
+          const p = PRODUCTS.find(x => x.code === allRows[i].dataset.code);
+          if(p){ targetGamme = p.gamme; break; }
+        }
+      }
+    }
+    
+    const srcCode = dragSrcCode;
+    const srcProduct = PRODUCTS.find(p => p.code === srcCode);
+    const srcGamme = srcProduct ? srcProduct.gamme : null;
+    
+    // Construire la nouvelle liste ordonnée des produits visibles
+    // en remplaçant la position de srcCode par sa nouvelle position
+    let productCodes = allRows
+      .filter(r => r.dataset && r.dataset.code)
+      .map(r => r.dataset.code);
+    
+    // Retirer le source de sa position actuelle
+    productCodes = productCodes.filter(c => c !== srcCode);
+    
+    // Trouver la position d'insertion dans cette liste filtrée
+    // en se basant sur l'insertRow
+    let insertAt = productCodes.length;
+    if(insertRow.dataset && insertRow.dataset.code){
+      const idx = productCodes.indexOf(insertRow.dataset.code);
+      insertAt = above ? idx : idx + 1;
+    } else if(insertRow.classList.contains('gamme-row')){
+      // Insertion juste après un bandeau gamme : trouver le premier produit de cette gamme
+      const g = insertRow.dataset.gamme;
+      if(above){
+        // Insertion avant le bandeau → fin de la gamme précédente
+        // Trouver le dernier produit dont la gamme est différente de g et qui précède
+        let lastBeforeG = -1;
+        for(let i = 0; i < productCodes.length; i++){
+          const p = PRODUCTS.find(x => x.code === productCodes[i]);
+          if(p && p.gamme === g){ lastBeforeG = i - 1; break; }
+        }
+        insertAt = lastBeforeG + 1;
+      } else {
+        // Insertion juste après le bandeau → début de la gamme
+        let firstOfG = productCodes.length;
+        for(let i = 0; i < productCodes.length; i++){
+          const p = PRODUCTS.find(x => x.code === productCodes[i]);
+          if(p && p.gamme === g){ firstOfG = i; break; }
+        }
+        insertAt = firstOfG;
+      }
+    }
+    
+    // Insérer le source à la nouvelle position
+    productCodes.splice(insertAt, 0, srcCode);
+    
+    // Si la gamme cible diffère de la gamme source, changer la gamme du produit
+    // (avec validFrom pour ne pas affecter les mois passés)
+    if(targetGamme && targetGamme !== srcGamme && srcProduct){
+      const mk = monthKey(STATE.current);
+      const isCustom = !!STATE.customProducts[srcCode];
+      if(isCustom){
+        const p = {...STATE.customProducts[srcCode], gamme: targetGamme};
+        await saveCustomProductToFb(p);
+      } else {
+        const currentEdit = STATE.productEdits[srcCode] || {};
+        await saveProductEditToFb(srcCode, {...currentEdit, gamme: targetGamme, designation: currentEdit.designation || srcProduct.designation, validFrom: mk});
+      }
+    }
+    
+    // Reconstruire l'ordre
+    const newOrder = {};
+    productCodes.forEach((c, i) => { newOrder[c] = i; });
+    // Conserver les positions des codes qui ne sont pas dans la vue actuelle (ex: filtrés par recherche)
+    PRODUCTS.forEach(p => {
+      if(newOrder[p.code] === undefined){
+        newOrder[p.code] = STATE.order[p.code] !== undefined ? STATE.order[p.code] : 9999;
+      }
+    });
+    STATE.order = newOrder;
+    
+    // Cleanup visuel
+    document.querySelectorAll('tr.dragging').forEach(r => r.classList.remove('dragging'));
+    document.querySelectorAll('tr.drag-over-above,tr.drag-over-below').forEach(r => {
+      r.classList.remove('drag-over-above'); r.classList.remove('drag-over-below');
+    });
+    
+    await saveOrderToFb();
+    render();
+  });
+}
+
+/* ─── STOCK CELLS COPY (selection range) ─── */
+let selStart = null, selecting = false;
+function attachStockSelection(){
+  document.querySelectorAll('.col-stock[data-stock-code]').forEach(cell => {
+    cell.addEventListener('mousedown', e => {
+      // Clear all selections
+      document.querySelectorAll('.col-stock.selected').forEach(c => c.classList.remove('selected'));
+      selStart = cell;
+      selecting = true;
+      cell.classList.add('selected');
+    });
+    cell.addEventListener('mouseenter', () => {
+      if(!selecting || !selStart) return;
+      // Highlight range from selStart to cell
+      document.querySelectorAll('.col-stock.selected').forEach(c => c.classList.remove('selected'));
+      const cells = Array.from(document.querySelectorAll('.col-stock[data-stock-code]'));
+      const a = cells.indexOf(selStart);
+      const b = cells.indexOf(cell);
+      const [lo, hi] = a <= b ? [a, b] : [b, a];
+      for(let i=lo; i<=hi; i++) cells[i].classList.add('selected');
+    });
+  });
+  document.addEventListener('mouseup', () => { selecting = false; });
+}
+
+// Ctrl+C to copy selected stock cells
+document.addEventListener('keydown', async e => {
+  if((e.ctrlKey || e.metaKey) && e.key === 'c'){
+    const sel = document.querySelectorAll('.col-stock.selected');
+    if(sel.length > 0){
+      // Don't override native copy if user is in an input
+      if(document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      e.preventDefault();
+      const lines = Array.from(sel).map(c => c.textContent.trim()).join('\n');
+      try {
+        await navigator.clipboard.writeText(lines);
+        showToast(`${sel.length} stocks copiés`);
+      } catch(err){ showToast('Erreur de copie', 'err'); }
+    }
+  }
+});
+
+/* ─── COPY ALL STOCKS BUTTON (chiffres seuls, dans l'ordre affiché) ─── */
+/* ─── COPIER STOCKS (sélection des gammes via modal) ─── */
+function getOrderedGammes(){
+  // Liste des gammes dans l'ordre d'affichage actuel (selon STATE.gammeOrder/GAMME_ORDER)
+  const seen = new Set();
+  const list = [];
+  PRODUCTS.slice().sort((a,b) => {
+    const idx = (g) => STATE.gammeOrder && STATE.gammeOrder[g] !== undefined ? STATE.gammeOrder[g] : (GAMME_ORDER.indexOf(g) === -1 ? 9999 : GAMME_ORDER.indexOf(g));
+    return idx(a.gamme) - idx(b.gamme);
+  }).forEach(p => {
+    if(!seen.has(p.gamme)){ seen.add(p.gamme); list.push(p.gamme); }
+  });
+  return list;
+}
+
+function openCopyModal(){
+  // Restaurer la sélection précédente si disponible
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem('inv_copy_gammes') || 'null'); } catch(e){}
+  const gammes = getOrderedGammes();
+  // Default : gammes "actives" (avant PHANTOM I LEGACY)
+  const defaultSelected = saved && Array.isArray(saved) ? new Set(saved) : new Set(['ULTIMATE I','ULTIMATE II','DEVIALET MANIA','GEMINI II','DIONE','REMOTE','ARCH','SHOPPING BAG / CARES']);
+  
+  const list = document.getElementById('copyGammeList');
+  list.innerHTML = gammes.map(g => {
+    const count = PRODUCTS.filter(p => p.gamme === g).length;
+    const checked = defaultSelected.has(g);
+    return `<label class="copy-gamme-row ${checked?'checked':''}">
+      <input type="checkbox" data-gamme="${escapeHtml(g)}" ${checked?'checked':''}>
+      <span class="cgr-name">${escapeHtml(g)}</span>
+      <span class="cgr-count">${count}</span>
+    </label>`;
+  }).join('');
+  
+  // Toggle visual when checkbox changes
+  list.querySelectorAll('input[type=checkbox]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      cb.closest('.copy-gamme-row').classList.toggle('checked', cb.checked);
+    });
+  });
+  
+  document.getElementById('modalCopy').classList.add('open');
+}
+
+document.getElementById('btnCopyStocks').addEventListener('click', openCopyModal);
+
+document.getElementById('copyAllGammes').addEventListener('click', () => {
+  document.querySelectorAll('#copyGammeList input[type=checkbox]').forEach(cb => {
+    cb.checked = true; cb.closest('.copy-gamme-row').classList.add('checked');
+  });
+});
+document.getElementById('copyNoneGammes').addEventListener('click', () => {
+  document.querySelectorAll('#copyGammeList input[type=checkbox]').forEach(cb => {
+    cb.checked = false; cb.closest('.copy-gamme-row').classList.remove('checked');
+  });
+});
+
+document.getElementById('copyDo').addEventListener('click', async () => {
+  const selected = new Set(Array.from(document.querySelectorAll('#copyGammeList input[type=checkbox]:checked')).map(cb => cb.dataset.gamme));
+  if(selected.size === 0){ showToast('Aucune gamme sélectionnée','err'); return; }
+  
+  // Sauvegarder la sélection pour la prochaine fois
+  try { localStorage.setItem('inv_copy_gammes', JSON.stringify(Array.from(selected))); } catch(e){}
+  
+  const mk = monthKey(STATE.current);
+  // Récupérer dans l'ordre actuellement affiché, filtré par gamme sélectionnée
+  const rows = Array.from(document.querySelectorAll('tr[data-code]'));
+  const lines = [];
+  rows.forEach(r => {
+    const code = r.dataset.code;
+    const p = PRODUCTS.find(x => x.code === code);
+    if(!p || !selected.has(p.gamme)) return;
+    lines.push(String(stockFin(mk, code)));
+  });
+  
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    showToast(`${lines.length} stocks copiés`);
+    document.getElementById('modalCopy').classList.remove('open');
+  } catch(e){ showToast('Erreur de copie', 'err'); }
+});
+
+/* ─── MODAL CLOSE ─── */
+document.querySelectorAll('[data-close]').forEach(el => {
+  el.addEventListener('click', () => document.getElementById(el.dataset.close).classList.remove('open'));
+});
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); });
+});
+
+/* ─── EXPORT CSV ─── */
+document.getElementById('btnExport').addEventListener('click', () => {
+  const mk = monthKey(STATE.current);
+  const [y,m] = mk.split('-').map(Number);
+  const nDays = daysInMonth(STATE.current);
+  let csv = 'Gamme;Code;Designation;StockDebut';
+  for(let d=1;d<=nDays;d++) csv += `;${pad(d)}/${pad(m)}`;
+  csv += ';Livraisons;TransfertsEntrants;TransfertsSortants;Casse;TotalVentes;StockActuel\n';
+  
+  const sorted = PRODUCTS.slice();
+  
+  sorted.forEach(p => {
+    const sd = stockDebut(mk, p.code);
+    let row = `${p.gamme};${p.code};${p.designation.replace(/;/g,',')};${sd}`;
+    let total = 0;
+    for(let d=1; d<=nDays; d++){
+      const v = getSale(mk, p.code, d);
+      row += `;${v}`;
+      total += v;
+    }
+    const liv = sumMovementsField(mk,p.code,'liv'), trIn = sumMovementsField(mk,p.code,'trIn');
+    const trOut = sumMovementsField(mk,p.code,'trOut'), cass = sumMovementsField(mk,p.code,'cass');
+    row += `;${liv};${trIn};${trOut};${cass};${total};${sd + liv + trIn - trOut - cass - total}`;
+    csv += row + '\n';
+  });
+  
+  const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `inventaire_velizy_${mk}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('CSV téléchargé');
+});
+
+/* ─── KEYBOARD SHORTCUTS ─── */
+document.addEventListener('keydown', e => {
+  // Échap : ferme la modal ouverte
+  if(e.key === 'Escape'){
+    const open = document.querySelector('.modal-overlay.open');
+    if(open){ open.classList.remove('open'); return; }
+  }
+  
+  // Ignorer si focus dans un input/textarea (sauf si Ctrl/Meta)
+  const inField = document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
+  
+  // Ctrl/Cmd shortcuts
+  if(e.ctrlKey || e.metaKey){
+    if(e.key === 'ArrowLeft' && !inField){
+      e.preventDefault();
+      document.getElementById('prevMonth').click();
+    } else if(e.key === 'ArrowRight' && !inField){
+      e.preventDefault();
+      document.getElementById('nextMonth').click();
+    } else if(e.key === 'Home'){
+      e.preventDefault();
+      document.getElementById('monthLabel').click();
+    } else if(e.key === 'f' || e.key === 'F'){
+      e.preventDefault();
+      document.getElementById('searchInput').focus();
+      document.getElementById('searchInput').select();
+    } else if(e.key === 'n' || e.key === 'N'){
+      e.preventDefault();
+      document.getElementById('btnAddProduct').click();
+    } else if(e.key === 'e' || e.key === 'E'){
+      // Only if not in field (to not break native shortcut)
+      if(!inField){
+        e.preventDefault();
+        document.getElementById('btnExport').click();
+      }
+    }
+  }
+});
+
+render();
+</script>
+</body>
+</html>
