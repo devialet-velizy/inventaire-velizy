@@ -100,7 +100,7 @@
   --font:'Inter',-apple-system,sans-serif;
   --mono:'JetBrains Mono',monospace;
 }
-body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh;font-size:14px;-webkit-font-smoothing:antialiased;overflow:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh;min-height:100dvh;font-size:14px;-webkit-font-smoothing:antialiased;overflow:hidden}
 
 #lock{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #lock.hidden{display:none}
@@ -401,13 +401,23 @@ tfoot td.col-name{text-align:right;color:var(--muted);font-family:var(--font);fo
 
 /* ─────────── MOBILE / TABLET ─────────── */
 @media (max-width: 900px){
-  body{font-size:14px}
+  body{font-size:14px;overflow:hidden;height:100vh;height:100dvh}
   
   /* Masquer la grille desktop sur mobile */
   .sheet-wrap{display:none}
   
-  /* Afficher la vue mobile */
-  .mobile-view{display:flex;flex-direction:column;height:calc(100vh - 56px);overflow:hidden}
+  /* Afficher la vue mobile — prend toute la hauteur dispo */
+  .mobile-view{
+    display:flex;
+    flex-direction:column;
+    flex:1 1 auto;
+    min-height:0;
+    overflow:hidden;
+  }
+  
+  /* body en flex column pour que mobile-view prenne tout le reste */
+  body{display:flex;flex-direction:column}
+  header{flex-shrink:0}
   
   /* Masquer certains éléments header sur mobile */
   header{padding:8px 10px;gap:8px;height:auto;min-height:56px;flex-wrap:nowrap}
@@ -1292,9 +1302,14 @@ function handleKeyNav(e, input){
 
 function flashCell(td){
   if(!td) return;
-  // Crée un overlay vert positionné par-dessus la cellule, dans body (z-index très haut)
+  // Pas d'overlay sur mobile (cellules trop petites + vue mobile n'utilise pas cette fonction)
+  if(window.innerWidth <= 900) return;
+  // Crée un overlay positionné par-dessus la cellule
   const rect = td.getBoundingClientRect();
+  // Garde-fou : si rect invalide, ne rien faire
+  if(rect.width < 10 || rect.height < 10) return;
   const overlay = document.createElement('div');
+  overlay.className = 'save-flash-overlay';
   overlay.style.cssText = `
     position:fixed;
     top:${rect.top}px;
@@ -1319,9 +1334,17 @@ function flashCell(td){
   overlay.textContent = '✓';
   document.body.appendChild(overlay);
   // Fade out
-  setTimeout(() => { overlay.style.opacity = '0'; }, 600);
+  setTimeout(() => { if(overlay.parentNode) overlay.style.opacity = '0'; }, 600);
   setTimeout(() => { overlay.remove(); }, 3000);
 }
+
+// Au resize/rotation, nettoyer tous les overlays restants
+window.addEventListener('resize', () => {
+  document.querySelectorAll('.save-flash-overlay').forEach(el => el.remove());
+});
+window.addEventListener('orientationchange', () => {
+  document.querySelectorAll('.save-flash-overlay').forEach(el => el.remove());
+});
 function bumpStock(row){
   const cell = row && row.querySelector('.col-stock');
   if(!cell) return;
